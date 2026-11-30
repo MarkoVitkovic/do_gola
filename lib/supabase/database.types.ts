@@ -1,0 +1,146 @@
+// Ručno usklađeno s supabase/migrations/0001_init.sql.
+// Nakon promjene sheme regeneriraj: npx supabase gen types typescript --project-id <id> > lib/supabase/database.types.ts
+
+export type MatchStatus = "in_progress" | "finished";
+export type MatchPhase = "attack" | "defend";
+export type MoveOutcomeEnum = "gain" | "goal" | "miss" | "counter_stopped" | "conceded";
+export type LeagueStatus = "forming" | "active" | "finished";
+export type AbsenceRuleEnum = "strict" | "lenient";
+
+type Table<Row, Required extends keyof Row> = {
+  Row: Row;
+  Insert: Pick<Row, Required> & Partial<Omit<Row, Required>>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
+export type ProfileRow = {
+  id: string;
+  display_name: string;
+  created_at: string;
+};
+
+export type CategoryRow = {
+  id: string;
+  day: string;
+  slot: number;
+  prompt: string;
+  created_at: string;
+};
+
+export type CategoryAnswerRow = {
+  id: string;
+  category_id: string;
+  label: string;
+  keys: string[];
+  prior_share: number | null;
+};
+
+export type MatchRow = {
+  id: string;
+  user_id: string;
+  day: string;
+  status: MatchStatus;
+  half: number;
+  slot: number;
+  ball: number;
+  phase: MatchPhase;
+  goals_for: number;
+  goals_against: number;
+  created_at: string;
+  finished_at: string | null;
+};
+
+export type MoveRow = {
+  id: string;
+  match_id: string;
+  category_id: string;
+  slot: number;
+  served_at: string;
+  answered_at: string | null;
+  raw_answer: string | null;
+  answer_id: string | null;
+  share: number | null;
+  meters: number;
+  outcome: MoveOutcomeEnum | null;
+};
+
+export type LeagueRow = {
+  id: string;
+  name: string;
+  code: string;
+  owner_id: string;
+  absence_rule: AbsenceRuleEnum;
+  status: LeagueStatus;
+  season_start: string | null;
+  season_end: string | null;
+  created_at: string;
+};
+
+export type LeagueMemberRow = {
+  league_id: string;
+  user_id: string;
+  joined_at: string;
+};
+
+export type FixtureRow = {
+  id: string;
+  league_id: string;
+  day: string;
+  round: number;
+  home_id: string;
+  away_id: string | null;
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: Table<ProfileRow, "id" | "display_name">;
+      categories: Table<CategoryRow, "day" | "slot" | "prompt">;
+      category_answers: Table<CategoryAnswerRow, "category_id" | "label" | "keys">;
+      matches: Table<MatchRow, "user_id" | "day">;
+      moves: Table<MoveRow, "match_id" | "category_id" | "slot">;
+      leagues: Table<LeagueRow, "name" | "code" | "owner_id">;
+      league_members: Table<LeagueMemberRow, "league_id" | "user_id">;
+      fixtures: Table<FixtureRow, "league_id" | "day" | "round" | "home_id">;
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      day_benchmarks: {
+        Args: { p_from: string; p_to: string };
+        Returns: { day: string; goals_for: number; goals_against: number; sample: number }[];
+      };
+      record_move: {
+        Args: {
+          p_match_id: string;
+          p_slot: number;
+          p_raw_answer: string | null;
+          p_answer_id: string | null;
+          p_share: number | null;
+          p_meters: number;
+          p_outcome: MoveOutcomeEnum;
+          p_half: number;
+          p_next_slot: number;
+          p_ball: number;
+          p_phase: MatchPhase;
+          p_goals_for: number;
+          p_goals_against: number;
+          p_finished: boolean;
+        };
+        Returns: boolean;
+      };
+      is_league_member: {
+        Args: { p_league_id: string };
+        Returns: boolean;
+      };
+    };
+    Enums: {
+      match_status: MatchStatus;
+      match_phase: MatchPhase;
+      move_outcome: MoveOutcomeEnum;
+      league_status: LeagueStatus;
+      absence_rule: AbsenceRuleEnum;
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+};

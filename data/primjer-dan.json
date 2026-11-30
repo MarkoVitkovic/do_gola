@@ -1,0 +1,427 @@
+{
+  "day": "2026-11-28",
+  "categories": [
+    {
+      "slot": 1,
+      "prompt": "TEST: boja",
+      "answers": [
+        {
+          "label": "crvena",
+          "prior": 0.35
+        },
+        {
+          "label": "plava",
+          "prior": 0.2
+        },
+        {
+          "label": "zelena"
+        },
+        {
+          "label": "žuta"
+        },
+        {
+          "label": "bijela"
+        },
+        {
+          "label": "crna"
+        },
+        {
+          "label": "narančasta"
+        },
+        {
+          "label": "ljubičasta"
+        },
+        {
+          "label": "siva"
+        },
+        {
+          "label": "smeđa"
+        },
+        {
+          "label": "ružičasta"
+        },
+        {
+          "label": "tirkizna"
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "prompt": "TEST: dan u tjednu",
+      "answers": [
+        {
+          "label": "ponedjeljak",
+          "prior": 0.35
+        },
+        {
+          "label": "utorak",
+          "prior": 0.2
+        },
+        {
+          "label": "srijeda"
+        },
+        {
+          "label": "četvrtak"
+        },
+        {
+          "label": "petak"
+        },
+        {
+          "label": "subota"
+        },
+        {
+          "label": "nedjelja"
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "prompt": "TEST: mjesec u godini",
+      "answers": [
+        {
+          "label": "siječanj",
+          "prior": 0.35
+        },
+        {
+          "label": "veljača",
+          "prior": 0.2
+        },
+        {
+          "label": "ožujak"
+        },
+        {
+          "label": "travanj"
+        },
+        {
+          "label": "svibanj"
+        },
+        {
+          "label": "lipanj"
+        },
+        {
+          "label": "srpanj"
+        },
+        {
+          "label": "kolovoz"
+        },
+        {
+          "label": "rujan"
+        },
+        {
+          "label": "listopad"
+        },
+        {
+          "label": "studeni"
+        },
+        {
+          "label": "prosinac"
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "prompt": "TEST: voće",
+      "answers": [
+        {
+          "label": "jabuka",
+          "prior": 0.35
+        },
+        {
+          "label": "kruška",
+          "prior": 0.2
+        },
+        {
+          "label": "banana"
+        },
+        {
+          "label": "naranča"
+        },
+        {
+          "label": "limun"
+        },
+        {
+          "label": "šljiva"
+        },
+        {
+          "label": "trešnja"
+        },
+        {
+          "label": "višnja"
+        },
+        {
+          "label": "jagoda"
+        },
+        {
+          "label": "malina"
+        },
+        {
+          "label": "kupina"
+        },
+        {
+          "label": "marelica"
+        },
+        {
+          "label": "breskva"
+        },
+        {
+          "label": "smokva"
+        },
+        {
+          "label": "grožđe"
+        },
+        {
+          "label": "lubenica"
+        },
+        {
+          "label": "dinja"
+        },
+        {
+          "label": "kivi"
+        },
+        {
+          "label": "ananas"
+        },
+        {
+          "label": "mandarina"
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "prompt": "TEST: kontinent",
+      "answers": [
+        {
+          "label": "Europa",
+          "prior": 0.35
+        },
+        {
+          "label": "Azija",
+          "prior": 0.2
+        },
+        {
+          "label": "Afrika"
+        },
+        {
+          "label": "Sjeverna Amerika",
+          "aliases": [
+            "S. Amerika"
+          ]
+        },
+        {
+          "label": "Južna Amerika",
+          "aliases": [
+            "J. Amerika"
+          ]
+        },
+        {
+          "label": "Australija"
+        },
+        {
+          "label": "Antarktika"
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "prompt": "TEST: planet Sunčevog sustava",
+      "answers": [
+        {
+          "label": "Merkur",
+          "prior": 0.35
+        },
+        {
+          "label": "Venera",
+          "prior": 0.2
+        },
+        {
+          "label": "Zemlja"
+        },
+        {
+          "label": "Mars"
+        },
+        {
+          "label": "Jupiter"
+        },
+        {
+          "label": "Saturn"
+        },
+        {
+          "label": "Uran"
+        },
+        {
+          "label": "Neptun"
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "prompt": "TEST: životinja na farmi",
+      "answers": [
+        {
+          "label": "krava",
+          "prior": 0.35
+        },
+        {
+          "label": "svinja",
+          "prior": 0.2
+        },
+        {
+          "label": "ovca"
+        },
+        {
+          "label": "koza"
+        },
+        {
+          "label": "kokoš"
+        },
+        {
+          "label": "konj"
+        },
+        {
+          "label": "patka"
+        },
+        {
+          "label": "guska"
+        },
+        {
+          "label": "purica"
+        },
+        {
+          "label": "magarac"
+        },
+        {
+          "label": "zec"
+        }
+      ]
+    },
+    {
+      "slot": 8,
+      "prompt": "TEST: glazbeni instrument",
+      "answers": [
+        {
+          "label": "gitara",
+          "prior": 0.35
+        },
+        {
+          "label": "klavir",
+          "prior": 0.2
+        },
+        {
+          "label": "violina"
+        },
+        {
+          "label": "bubanj"
+        },
+        {
+          "label": "flauta"
+        },
+        {
+          "label": "truba"
+        },
+        {
+          "label": "saksofon"
+        },
+        {
+          "label": "harmonika"
+        },
+        {
+          "label": "tambura"
+        },
+        {
+          "label": "violončelo"
+        },
+        {
+          "label": "klarinet"
+        },
+        {
+          "label": "bas",
+          "aliases": [
+            "bas gitara"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": 9,
+      "prompt": "TEST nadoknada: dio tijela",
+      "answers": [
+        {
+          "label": "ruka",
+          "prior": 0.35
+        },
+        {
+          "label": "noga",
+          "prior": 0.2
+        },
+        {
+          "label": "glava"
+        },
+        {
+          "label": "oko"
+        },
+        {
+          "label": "uho"
+        },
+        {
+          "label": "nos"
+        },
+        {
+          "label": "usta"
+        },
+        {
+          "label": "prst"
+        },
+        {
+          "label": "koljeno"
+        },
+        {
+          "label": "lakat"
+        },
+        {
+          "label": "rame"
+        },
+        {
+          "label": "vrat"
+        }
+      ]
+    },
+    {
+      "slot": 10,
+      "prompt": "TEST nadoknada: kuhinjski pribor",
+      "answers": [
+        {
+          "label": "žlica",
+          "prior": 0.35
+        },
+        {
+          "label": "vilica",
+          "prior": 0.2
+        },
+        {
+          "label": "nož"
+        },
+        {
+          "label": "tava"
+        },
+        {
+          "label": "lonac"
+        },
+        {
+          "label": "kutlača"
+        },
+        {
+          "label": "daska"
+        },
+        {
+          "label": "ribež"
+        },
+        {
+          "label": "cjedilo"
+        },
+        {
+          "label": "zdjela"
+        }
+      ]
+    }
+  ]
+}
