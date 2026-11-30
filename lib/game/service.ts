@@ -15,6 +15,7 @@ import {
   NETWORK_GRACE_MS,
   TOTAL_SLOTS,
 } from "./engine";
+import { loadDayInsights, loadPlayerGlance } from "./insights-service";
 import { matchAnswer } from "./matching";
 import { smoothedShare } from "./rarity";
 import { compareScores } from "./result";
@@ -236,13 +237,19 @@ export async function loadBenchmark(db: AdminClient, day: string, state: MatchSt
   };
 }
 
-async function buildView(db: AdminClient, match: MatchRow, categories: CategoryMap): Promise<GameView> {
+async function buildView(db: AdminClient, userId: string, match: MatchRow, categories: CategoryMap): Promise<GameView> {
   const { match: live, move } = await advanceToLiveMove(db, match, categories);
   const state = toState(live);
   const history = await loadHistory(db, live.id, categories);
 
   if (!move) {
-    return { status: "finished", day: live.day, state, history, benchmark: await loadBenchmark(db, live.day, state) };
+    // Only reachable with the viewer's own match finished: insights reveal the day's answers.
+    const [benchmark, insights, glance] = await Promise.all([
+      loadBenchmark(db, live.day, state),
+      loadDayInsights(db, live.day, state, history, categories),
+      loadPlayerGlance(userId),
+    ]);
+    return { status: "finished", day: live.day, state, history, benchmark, insights, glance };
   }
 
   const category = categories.get(move.slot);
@@ -266,6 +273,21 @@ function isSetComplete(categories: CategoryMap): boolean {
   return true;
 }
 
+export type TodayStatus = "no_set" | "not_started" | "in_progress" | "finished";
+
+/**
+ * Read-only check of today's match. Unlike loadGame it never creates a match or serves a
+ * category, so it can't start the timer just because someone opened the home page.
+ */
+export async function peekToday(userId: string): Promise<TodayStatus> {
+  const db = supabaseAdmin();
+  const day = gameDay();
+  const [categories, match] = await Promise.all([loadCategories(db, day), getMatch(db, userId, day)]);
+  if (!isSetComplete(categories)) return "no_set";
+  if (!match) return "not_started";
+  return match.status === "finished" ? "finished" : "in_progress";
+}
+
 export async function loadGame(userId: string): Promise<GameView> {
   const db = supabaseAdmin();
   const day = gameDay();
@@ -273,7 +295,7 @@ export async function loadGame(userId: string): Promise<GameView> {
   if (!isSetComplete(categories)) return { status: "no_set", day };
 
   const match = await getOrCreateMatch(db, userId, day);
-  return buildView(db, match, categories);
+  return buildView(db, userId, match, categories);
 }
 
 /**

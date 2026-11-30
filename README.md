@@ -11,7 +11,8 @@ Stack: Next.js 16 (App Router), Supabase (Postgres + Auth), Vercel.
 ### 1. Supabase projekt
 
 1. Napravi projekt na [supabase.com](https://supabase.com) (Free plan je dovoljan).
-2. **SQL Editor** → zalijepi i pokreni `supabase/migrations/0001_init.sql`.
+2. **SQL Editor** → zalijepi i pokreni redom sve datoteke iz `supabase/migrations/`
+   (`0001_init.sql`, `0002_grants.sql`, …).
 3. **Project Settings → API**: kopiraj Project URL, publishable key i secret key.
 
 ### 2. Prijava (Auth)

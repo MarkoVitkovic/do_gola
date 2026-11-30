@@ -4,7 +4,7 @@ import { buildStandings, scoreFixture } from "../lib/league/standings";
 import { smoothedShare } from "../lib/game/rarity";
 
 describe("doubleRoundRobin", () => {
-  it.each([6, 7, 16, 20])("everyone meets everyone twice with %i players", (count) => {
+  it.each([2, 3, 4, 6, 7, 16, 20])("everyone meets everyone twice with %i players", (count) => {
     const players = Array.from({ length: count }, (_, i) => `p${i}`);
     const rounds = doubleRoundRobin(players);
     expect(rounds).toHaveLength(seasonLength(count));
@@ -26,6 +26,18 @@ describe("doubleRoundRobin", () => {
     }
     expect(meetings.size).toBe((count * (count - 1)) / 2);
     expect([...meetings.values()].every((n) => n === 2)).toBe(true);
+  });
+
+  it("plays a two-player league as home and away on two days", () => {
+    expect(doubleRoundRobin(["a", "b"])).toEqual([[{ home: "a", away: "b" }], [{ home: "b", away: "a" }]]);
+  });
+
+  it("gives every player of a three-player league two days against the bot", () => {
+    const rounds = doubleRoundRobin(["a", "b", "c"]);
+    expect(rounds).toHaveLength(6);
+    const botDays = new Map<string, number>();
+    for (const round of rounds) for (const p of round) if (p.away === null) botDays.set(p.home, (botDays.get(p.home) ?? 0) + 1);
+    expect([...botDays.values()]).toEqual([2, 2, 2]);
   });
 
   it("gives every player of an odd league the same number of bot days", () => {

@@ -1,4 +1,4 @@
-export const LEAGUE_MIN_PLAYERS = 6;
+export const LEAGUE_MIN_PLAYERS = 2;
 export const LEAGUE_MAX_PLAYERS = 20;
 
 export interface Pairing {

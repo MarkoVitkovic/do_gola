@@ -19,7 +19,7 @@ Vlasnik projekta je senior software engineer. Komunikacija na hrvatskom, kod i k
 
 - Solo: svaki dan protiv „prosječnog igrača dana” (medijan zabijenih i primljenih golova
   završenih utakmica). Mjesečna osobna sezona, streak, usporedba s ostalima.
-- Lige: privatne, 6–20 igrača, ulazak kodom, dvokružni sustav, jedno kolo dnevno,
+- Lige: privatne, 2–20 igrača, ulazak kodom, dvokružni sustav, jedno kolo dnevno,
   sezona 2 × (N − 1) dana. Kod neparnog broja jedan igrač igra protiv prosječnog igrača dana.
 - Dvoboj odlučuje gol-razlika; jednaka gol-razlika je remi. Bodovi 3/1/0.
 - Odsutnost: postavka lige. Strogo = poraz s gol-razlikom −3, blago = poraz bez gol-razlike.

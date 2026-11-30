@@ -17,6 +17,7 @@ type Table<Row, Required extends keyof Row> = {
 export type ProfileRow = {
   id: string;
   display_name: string;
+  avatar_url: string | null;
   created_at: string;
 };
 
@@ -128,6 +129,14 @@ export type Database = {
           p_finished: boolean;
         };
         Returns: boolean;
+      };
+      day_goal_diffs: {
+        Args: { p_day: string };
+        Returns: { goal_diff: number; players: number }[];
+      };
+      day_answer_counts: {
+        Args: { p_day: string };
+        Returns: { category_id: string; answer_id: string; players: number }[];
       };
       is_league_member: {
         Args: { p_league_id: string };

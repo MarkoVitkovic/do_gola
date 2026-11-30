@@ -5,7 +5,7 @@ interface Props {
   readonly opponent?: string;
 }
 
-export function Scoreboard({ goalsFor, goalsAgainst, meta, opponent = "Protivnik" }: Props) {
+export function Scoreboard({ goalsFor, goalsAgainst, meta, opponent = "Gosti" }: Props) {
   return (
     <div className="scoreboard" role="group" aria-label={`Rezultat ${goalsFor} naprama ${goalsAgainst}`}>
       <span className="scoreboard__side">Ti</span>

@@ -16,7 +16,7 @@ interface Props {
 
 export default async function LoginPage({ searchParams }: Props) {
   const { next, error } = await searchParams;
-  const target = next?.startsWith("/") && !next.startsWith("//") ? next : "/igra";
+  const target = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
 
   if (await getSessionUser()) redirect(target);
 

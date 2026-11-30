@@ -2,6 +2,7 @@ import "server-only";
 import { addDays, gameDay, monthStart } from "./day";
 import { ensure } from "./errors";
 import { compareScores, POINTS } from "./game/result";
+import { streakFromDays } from "./league/insights";
 import { supabaseAdmin } from "./supabase/admin";
 
 export interface SoloSummary {
@@ -45,13 +46,7 @@ export async function soloSummary(userId: string): Promise<SoloSummary> {
 
   const days = new Set(ensure(recentRows, "load streak").map((r) => r.day));
   const playedToday = days.has(today);
-  // A streak survives until midnight: if today isn't played yet, count from yesterday.
-  let cursor = playedToday ? today : addDays(today, -1);
-  let streak = 0;
-  while (days.has(cursor)) {
-    streak += 1;
-    cursor = addDays(cursor, -1);
-  }
+  const streak = streakFromDays(days, today);
 
   return { played: won + drawn + lost, won, drawn, lost, points, streak, playedToday };
 }

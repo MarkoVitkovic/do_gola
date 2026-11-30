@@ -12,7 +12,7 @@ export interface AuthFormState {
 
 /** Only same-site relative paths, so ?next= can't become an open redirect. */
 function safeNext(value: FormDataEntryValue | null): string {
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/igra";
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 }
 
 function callbackUrl(next: string): string {

@@ -1,38 +1,95 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { listMyLeagues } from "@/lib/league/service";
+import { LEAGUE_MAX_PLAYERS, LEAGUE_MIN_PLAYERS } from "@/lib/league/schedule";
+import { type LeagueCard, listMyLeagueCards } from "@/lib/league/service";
 import { CreateLeagueForm, JoinLeagueForm } from "./LeagueForms";
 
 export const metadata: Metadata = { title: "Lige – Do gola?" };
 
-const STATUS_LABEL = { forming: "Skuplja igrače", active: "Sezona u tijeku", finished: "Sezona završena" } as const;
-
 export default async function LeaguesPage() {
   const user = await requireUser();
-  const leagues = await listMyLeagues(user.id);
+  const leagues = await listMyLeagueCards(user.id);
 
   return (
-    <div className="stack">
-      <h1>Lige</h1>
-      {leagues.length > 0 ? (
-        <ul className="history">
-          {leagues.map((league) => (
-            <li key={league.id}>
-              <Link href={`/lige/${league.id}`}>
-                <strong>{league.name}</strong>
-              </Link>
-              <span className="history__result muted">
-                {STATUS_LABEL[league.status]}, {league.memberCount} igrača
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted">Još nisi ni u jednoj ligi. Pridruži se kodom od ekipe ili napravi svoju.</p>
-      )}
-      <JoinLeagueForm />
-      <CreateLeagueForm />
+    <div className="wide">
+      <div className="league-grid">
+        <section className="panel" aria-labelledby="my-leagues">
+          <h1 id="my-leagues" className="section-title">
+            Tvoje lige
+          </h1>
+          {leagues.length > 0 ? (
+            <ul className="league-cards">
+              {leagues.map((league) => (
+                <li key={league.id}>
+                  <LeagueCardLink league={league} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted" style={{ margin: "0.75rem 0 0" }}>
+              Još nisi ni u jednoj ligi. Napravi svoju i pošalji link ekipi, ili upiši kod koji si dobio.
+            </p>
+          )}
+        </section>
+
+        <div className="stack">
+          <CreateLeagueForm />
+          <JoinLeagueForm />
+          <section className="panel" aria-labelledby="how-leagues">
+            <h2 id="how-leagues" className="section-title">
+              Kako rade lige
+            </h2>
+            <ul className="how">
+              <li>
+                <span aria-hidden="true">🔗</span> Pošalji link lige. Tko ga otvori i prijavi se, ulazi u ligu.
+              </li>
+              <li>
+                <span aria-hidden="true">🏟️</span> {LEAGUE_MIN_PLAYERS}–{LEAGUE_MAX_PLAYERS} igrača, dvokružno, jedno kolo
+                dnevno. Neparan broj: jedan igra protiv prosječnog igrača dana.
+              </li>
+              <li>
+                <span aria-hidden="true">⚽</span> Igraš običnu dnevnu utakmicu. Dvoboj odlučuje gol-razlika, bodovi 3/1/0.
+              </li>
+              <li>
+                <span aria-hidden="true">👀</span> Kad odigraš, vidiš što su ostali odgovorili i nagrade dana.
+              </li>
+              <li>
+                <span aria-hidden="true">⏳</span> Kad sezona krene, novi igrači čekaju sljedeću.
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function LeagueCardLink({ league }: { readonly league: LeagueCard }) {
+  const forming = league.status === "forming";
+  return (
+    <Link href={`/lige/${league.id}`} className="league-card">
+      <span className="league-card__pos">{league.position ? `${league.position}.` : "–"}</span>
+      <span className="league-card__body">
+        <span className="league-card__name">{league.name}</span>
+        <span className="muted small">
+          {league.memberCount} igrača
+          {forming
+            ? " · skuplja igrače"
+            : league.leader
+              ? ` · vodi ${league.leader.name} (${league.leader.points} bod)`
+              : ""}
+        </span>
+      </span>
+      <span className="league-card__side">
+        {forming ? (
+          <span className="muted small">prije sezone</span>
+        ) : (
+          <>
+            <strong>{league.points}</strong> <span className="muted small">bod</span>
+          </>
+        )}
+      </span>
+    </Link>
   );
 }

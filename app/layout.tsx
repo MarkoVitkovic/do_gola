@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Avatar } from "@/components/Avatar";
 import { getSessionUser } from "@/lib/auth";
-import { signOut } from "./auth-actions";
+import { loadProfile } from "@/lib/profile";
 import "./globals.css";
 
 const barlow = Barlow({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], variable: "--font-barlow" });
@@ -11,6 +12,11 @@ const barlowCondensed = Barlow_Condensed({
   subsets: ["latin", "latin-ext"],
   weight: ["600", "700", "800"],
   variable: "--font-barlow-condensed",
+});
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "700"],
+  variable: "--font-jetbrains",
 });
 
 export const metadata: Metadata = {
@@ -22,17 +28,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eef2ea" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1712" },
-  ],
+  themeColor: "#14191b",
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getSessionUser();
+  const profile = user ? await loadProfile(user.id) : null;
 
   return (
-    <html lang="hr" className={`${barlow.variable} ${barlowCondensed.variable}`}>
+    <html lang="hr" className={`${barlow.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable}`}>
       <body>
         <div className="shell">
           <header className="topbar">
@@ -42,13 +46,18 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <nav className="nav" aria-label="Glavna navigacija">
               {user ? (
                 <>
-                  <Link href="/igra">Igraj</Link>
                   <Link href="/lige">Lige</Link>
-                  <form action={signOut}>
-                    <button type="submit" className="link-button">
-                      Odjava
-                    </button>
-                  </form>
+                  {profile ? (
+                    <Link href="/profil" className="profile-chip" aria-label={`Profil: ${profile.name}, niz ${profile.streak} dana`}>
+                      <Avatar id={profile.id} name={profile.name} src={profile.avatarUrl} size="sm" />
+                      <span className="profile-chip__name">{profile.name}</span>
+                      <span className={`profile-chip__streak${profile.playedToday ? "" : " is-pending"}`} aria-hidden="true">
+                        🔥 {profile.streak}
+                      </span>
+                    </Link>
+                  ) : (
+                    <Link href="/profil">Profil</Link>
+                  )}
                 </>
               ) : (
                 <Link href="/login">Prijava</Link>

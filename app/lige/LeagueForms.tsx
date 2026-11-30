@@ -7,7 +7,7 @@ export function JoinLeagueForm() {
   const [state, action, pending] = useActionState<LeagueFormState, FormData>(joinLeagueAction, {});
   return (
     <form action={action} className="panel" noValidate>
-      <h2>Pridruži se ligi</h2>
+      <h2 className="section-title form-title">Imaš kod?</h2>
       <div className="field">
         <label htmlFor="code">Kod lige</label>
         <input id="code" name="code" type="text" maxLength={6} autoCapitalize="characters" autoComplete="off" required />
@@ -24,7 +24,7 @@ export function CreateLeagueForm() {
   const [state, action, pending] = useActionState<LeagueFormState, FormData>(createLeagueAction, {});
   return (
     <form action={action} className="panel" noValidate>
-      <h2>Napravi ligu</h2>
+      <h2 className="section-title form-title">Nova liga</h2>
       <div className="field">
         <label htmlFor="name">Ime lige</label>
         <input id="name" name="name" type="text" maxLength={40} required />
@@ -38,6 +38,20 @@ export function CreateLeagueForm() {
       </div>
       <button type="submit" className="button" disabled={pending}>
         Napravi ligu
+      </button>
+      {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}
+    </form>
+  );
+}
+
+/** One-click join from an invite link; the code travels as a hidden field. */
+export function InviteJoinForm({ code }: { readonly code: string }) {
+  const [state, action, pending] = useActionState<LeagueFormState, FormData>(joinLeagueAction, {});
+  return (
+    <form action={action}>
+      <input type="hidden" name="code" value={code} />
+      <button type="submit" className="button" disabled={pending}>
+        Uđi u ligu
       </button>
       {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}
     </form>

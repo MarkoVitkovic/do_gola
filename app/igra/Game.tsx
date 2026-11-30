@@ -1,13 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Pitch } from "@/components/Pitch";
 import { Scoreboard } from "@/components/Scoreboard";
 import { formatDay } from "@/lib/day";
-import { ANSWER_WINDOW_MS, type MatchState, tierForShare } from "@/lib/game/engine";
-import { formatScore } from "@/lib/game/result";
+import { ANSWER_WINDOW_MS, type MatchState } from "@/lib/game/engine";
 import type { GameView, MoveView } from "@/lib/game/view";
 import { loadGameAction, submitAnswerAction } from "./actions";
+import { Finished } from "./Finished";
+import { outcomeTitle, sharePercent } from "./format";
 
 const REVEAL_MS = 1800;
 
@@ -15,42 +17,6 @@ type Stage =
   | { readonly kind: "question" }
   | { readonly kind: "submitting" }
   | { readonly kind: "reveal"; readonly move: MoveView; readonly state: MatchState };
-
-function outcomeTitle(move: MoveView): { readonly text: string; readonly tone: "good" | "bad" } {
-  switch (move.outcome) {
-    case "goal":
-      return { text: "Gol!", tone: "good" };
-    case "gain":
-      return { text: `${tierForShare(move.share ?? 1).label}, +${move.meters} m`, tone: "good" };
-    case "counter_stopped":
-      return { text: "Kontra zaustavljena", tone: "good" };
-    case "miss":
-      return { text: move.answer ? "Promašaj" : "Isteklo vrijeme", tone: "bad" };
-    case "conceded":
-      return { text: "Primljen gol", tone: "bad" };
-  }
-}
-
-function moveEmoji(move: MoveView): string {
-  switch (move.outcome) {
-    case "goal":
-      return "⚽";
-    case "gain":
-      return move.meters >= 28 ? "🟩" : move.meters >= 18 ? "🟨" : "⬜";
-    case "counter_stopped":
-      return "🧤";
-    case "miss":
-      return "🟥";
-    case "conceded":
-      return "🥅";
-  }
-}
-
-function sharePercent(share: number | null): string | null {
-  if (share === null) return null;
-  const percent = share * 100;
-  return percent < 1 ? "manje od 1 %" : `oko ${Math.round(percent)} %`;
-}
 
 function progressLabel(state: MatchState, isStoppage: boolean): string {
   if (isStoppage) return `${state.half}. poluvrijeme, nadoknada`;
@@ -64,7 +30,7 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
   const [answer, setAnswer] = useState("");
   const [remaining, setRemaining] = useState(ANSWER_WINDOW_MS);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const router = useRouter();
 
   const deadline = useRef<number>(0);
   const submitting = useRef(false);
@@ -83,14 +49,17 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
 
   const reload = useCallback(async () => {
     try {
-      setView(await loadGameAction());
+      const next = await loadGameAction();
+      setView(next);
+      // The final whistle changes server-rendered bits too (streak in the header).
+      if (next.status === "finished") router.refresh();
       setAnswer("");
       setStage({ kind: "question" });
       setError(null);
     } catch {
       setError("Veza je pukla. Osvježi stranicu, timer ostaje isti.");
     }
-  }, []);
+  }, [router]);
 
   const submit = useCallback(
     async (value: string) => {
@@ -141,61 +110,7 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
     );
   }
 
-  if (view.status === "finished") {
-    const { state, benchmark, history } = view;
-    const verdict = { W: "Pobijedio si", D: "Remi", L: "Izgubio si" }[benchmark.result];
-    const shareText = [
-      `Do gola? ${formatDay(view.day)}`,
-      `${formatScore(state)} ${history.map(moveEmoji).join("")}`,
-      typeof window === "undefined" ? "" : window.location.origin,
-    ].join("\n");
-
-    const onShare = async () => {
-      try {
-        if (navigator.share) await navigator.share({ text: shareText });
-        else {
-          await navigator.clipboard.writeText(shareText);
-          setCopied(true);
-        }
-      } catch {
-        // User cancelled the share sheet.
-      }
-    };
-
-    return (
-      <div className="stack">
-        <Scoreboard goalsFor={state.goalsFor} goalsAgainst={state.goalsAgainst} meta="Kraj utakmice" />
-        <div className="panel">
-          <h2>
-            {verdict} protiv prosječnog igrača dana ({formatScore(benchmark)})
-          </h2>
-          <p className="muted small" style={{ marginBottom: 0 }}>
-            {benchmark.provisional
-              ? `Privremeno, prema ${benchmark.sample} odigranih utakmica. Konačni rezultat stiže u ponoć.`
-              : `Prema ${benchmark.sample} odigranih utakmica.`}
-          </p>
-        </div>
-        <button type="button" className="button" onClick={() => void onShare()}>
-          {copied ? "Kopirano" : "Podijeli rezultat"}
-        </button>
-        <ul className="history">
-          {history.map((move) => (
-            <li key={move.slot}>
-              <span>
-                <span className="history__prompt">{move.prompt}</span>
-                <br />
-                {move.answer ?? "Bez odgovora"}
-                {move.matchedLabel && move.matchedLabel !== move.answer ? ` (${move.matchedLabel})` : ""}
-              </span>
-              <span className="history__result">
-                {moveEmoji(move)} {outcomeTitle(move).text}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  }
+  if (view.status === "finished") return <Finished view={view} />;
 
   const shown = stage.kind === "reveal" ? stage.state : view.state;
   const seconds = Math.ceil(remaining / 1000);

@@ -1,4 +1,5 @@
 import type { MatchState, MoveOutcome } from "./engine";
+import type { DayInsights } from "./insights";
 import type { Result } from "./result";
 
 export interface MoveView {
@@ -28,6 +29,29 @@ export interface BenchmarkView {
   readonly provisional: boolean;
 }
 
+export interface LeagueGlance {
+  readonly id: string;
+  readonly name: string;
+  /** Null while the league is still forming. */
+  readonly position: number | null;
+  readonly size: number;
+  readonly todayDuel: { readonly opponent: string; readonly result: Result | null } | null;
+}
+
+export interface MonthGlance {
+  readonly played: number;
+  readonly won: number;
+  readonly drawn: number;
+  readonly lost: number;
+  readonly points: number;
+}
+
+export interface PlayerGlance {
+  readonly streak: number;
+  readonly month: MonthGlance;
+  readonly leagues: readonly LeagueGlance[];
+}
+
 export type GameView =
   | { readonly status: "no_set"; readonly day: string }
   | {
@@ -43,6 +67,9 @@ export type GameView =
       readonly state: MatchState;
       readonly history: readonly MoveView[];
       readonly benchmark: BenchmarkView;
+      /** Only ever built once the viewer's own match is finished: it reveals the day's answers. */
+      readonly insights: DayInsights;
+      readonly glance: PlayerGlance;
     };
 
 export interface SubmitResult {
