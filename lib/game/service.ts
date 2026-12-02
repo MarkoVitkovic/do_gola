@@ -17,6 +17,7 @@ import {
 } from "./engine";
 import { loadDayInsights, loadPlayerGlance } from "./insights-service";
 import { matchAnswer } from "./matching";
+import { loadReportStates } from "../reports/service";
 import { smoothedShare } from "./rarity";
 import { compareScores } from "./result";
 import type { BenchmarkView, GameView, MoveView, SubmitResult } from "./view";
@@ -244,12 +245,13 @@ async function buildView(db: AdminClient, userId: string, match: MatchRow, categ
 
   if (!move) {
     // Only reachable with the viewer's own match finished: insights reveal the day's answers.
-    const [benchmark, insights, glance] = await Promise.all([
+    const [benchmark, insights, glance, reports] = await Promise.all([
       loadBenchmark(db, live.day, state),
       loadDayInsights(db, live.day, state, history, categories),
       loadPlayerGlance(userId),
+      loadReportStates(db, live.id),
     ]);
-    return { status: "finished", day: live.day, state, history, benchmark, insights, glance };
+    return { status: "finished", day: live.day, state, history, benchmark, insights, glance, reports };
   }
 
   const category = categories.get(move.slot);

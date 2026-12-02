@@ -14,6 +14,7 @@ export interface Profile {
   readonly createdAt: string;
   readonly streak: number;
   readonly playedToday: boolean;
+  readonly isAdmin: boolean;
 }
 
 /** Memoized per request: the layout and the profile page both need it. */
@@ -43,5 +44,7 @@ export const loadProfile = cache(async (userId: string): Promise<Profile | null>
     createdAt: profile.created_at,
     streak: streakFromDays(days, today),
     playedToday: days.has(today),
+    // Undefined before migration 0005 runs.
+    isAdmin: profile.is_admin === true,
   };
 });

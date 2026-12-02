@@ -98,7 +98,7 @@ describe("computeAwards", () => {
     ];
     const awards = computeAwards(moves);
 
-    expect(awards.masterstroke).toMatchObject({ name: "C", label: "Y", meters: 40 });
+    expect(awards.masterstroke).toMatchObject({ name: "C", label: "Y", meters: 50 });
     expect(awards.sameMind).toEqual([{ names: ["A", "B"], label: "X", prompt: "Kategorija 1" }]);
     expect(awards.fastest).toMatchObject({ name: "A", label: "Z", seconds: 1.7 });
     expect(awards.woodenLeg).toEqual({ names: ["C"], misses: 2 });

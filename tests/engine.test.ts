@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyAnswer, finishWithTimeouts, initialState, type AnswerVerdict, type MatchState, tierForShare } from "../lib/game/engine";
 
-const rare: AnswerVerdict = { kind: "correct", share: 0.001 }; // 40 m
-const common: AnswerVerdict = { kind: "correct", share: 0.5 }; // 5 m
+const rare: AnswerVerdict = { kind: "correct", share: 0.001 }; // 50 m
+const common: AnswerVerdict = { kind: "correct", share: 0.5 }; // 10 m
 const wrong: AnswerVerdict = { kind: "wrong" };
 
 function play(verdicts: AnswerVerdict[], from: MatchState = initialState()) {
@@ -18,22 +18,34 @@ function play(verdicts: AnswerVerdict[], from: MatchState = initialState()) {
 
 describe("tierForShare", () => {
   it("maps shares to meter tiers at the boundaries", () => {
-    expect(tierForShare(0.2).meters).toBe(5);
-    expect(tierForShare(0.19).meters).toBe(10);
-    expect(tierForShare(0.03).meters).toBe(18);
-    expect(tierForShare(0.01).meters).toBe(28);
-    expect(tierForShare(0.0099).meters).toBe(40);
-    expect(tierForShare(Number.NaN).meters).toBe(5);
+    expect(tierForShare(0.2).meters).toBe(10);
+    expect(tierForShare(0.19).meters).toBe(18);
+    expect(tierForShare(0.03).meters).toBe(28);
+    expect(tierForShare(0.01).meters).toBe(40);
+    expect(tierForShare(0.0099).meters).toBe(50);
+    expect(tierForShare(Number.NaN).meters).toBe(10);
   });
 });
 
 describe("applyAnswer", () => {
   it("scores after reaching 50 m and restarts from the centre", () => {
-    const { state, outcomes } = play([rare, rare]);
+    const { state, outcomes } = play([common, { kind: "correct", share: 0.015 }]);
     expect(outcomes).toEqual(["gain", "goal"]);
     expect(state.goalsFor).toBe(1);
     expect(state.ball).toBe(0);
     expect(state.slot).toBe(3);
+  });
+
+  it("the rarest answer goes straight in", () => {
+    const { state, outcomes } = play([rare]);
+    expect(outcomes).toEqual(["goal"]);
+    expect(state.goalsFor).toBe(1);
+  });
+
+  it("four common answers fall short of a goal", () => {
+    const { state, outcomes } = play([common, common, common, common]);
+    expect(outcomes).toEqual(["gain", "gain", "gain", "gain"]);
+    expect(state.goalsFor).toBe(0);
   });
 
   it("a miss starts a counter that a correct answer stops", () => {

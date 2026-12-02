@@ -6,6 +6,7 @@ export type MatchPhase = "attack" | "defend";
 export type MoveOutcomeEnum = "gain" | "goal" | "miss" | "counter_stopped" | "conceded";
 export type LeagueStatus = "forming" | "active" | "finished";
 export type AbsenceRuleEnum = "strict" | "lenient";
+export type ReportStatus = "pending" | "approved" | "rejected";
 
 type Table<Row, Required extends keyof Row> = {
   Row: Row;
@@ -18,6 +19,7 @@ export type ProfileRow = {
   id: string;
   display_name: string;
   avatar_url: string | null;
+  is_admin: boolean;
   created_at: string;
 };
 
@@ -93,6 +95,23 @@ export type FixtureRow = {
   away_id: string | null;
 };
 
+export type AnswerReportRow = {
+  id: string;
+  user_id: string;
+  match_id: string;
+  category_id: string;
+  slot: number;
+  raw_answer: string;
+  normalized: string;
+  note: string | null;
+  status: ReportStatus;
+  answer_id: string | null;
+  reviewer_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -104,6 +123,10 @@ export type Database = {
       leagues: Table<LeagueRow, "name" | "code" | "owner_id">;
       league_members: Table<LeagueMemberRow, "league_id" | "user_id">;
       fixtures: Table<FixtureRow, "league_id" | "day" | "round" | "home_id">;
+      answer_reports: Table<
+        AnswerReportRow,
+        "user_id" | "match_id" | "category_id" | "slot" | "raw_answer" | "normalized"
+      >;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -138,6 +161,16 @@ export type Database = {
         Args: { p_day: string };
         Returns: { category_id: string; answer_id: string; players: number }[];
       };
+      apply_rescore: {
+        Args: {
+          p_match_id: string;
+          p_moves: { slot: number; answer_id: string | null; share: number | null; meters: number; outcome: MoveOutcomeEnum }[];
+          p_drop_slots: number[];
+          p_goals_for: number;
+          p_goals_against: number;
+        };
+        Returns: undefined;
+      };
       is_league_member: {
         Args: { p_league_id: string };
         Returns: boolean;
@@ -149,6 +182,7 @@ export type Database = {
       move_outcome: MoveOutcomeEnum;
       league_status: LeagueStatus;
       absence_rule: AbsenceRuleEnum;
+      report_status: ReportStatus;
     };
     CompositeTypes: { [_ in never]: never };
   };

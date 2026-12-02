@@ -17,9 +17,9 @@ function play(answers: readonly (number | null)[]): FlowMove[] {
   return moves;
 }
 
-const RARE = 0.005; // 40 m
-const MID = 0.05; // 18 m
-const COMMON = 0.5; // 5 m
+const RARE = 0.015; // 40 m
+const MID = 0.05; // 28 m
+const COMMON = 0.5; // 10 m
 
 describe("halfOfSlot", () => {
   it("puts stoppage slot 9 in the first half and 10 in the second", () => {
@@ -48,11 +48,11 @@ describe("buildFlow", () => {
     const flow = buildFlow(play([MID, null, COMMON]));
     expect(flow.attacks[0]).toMatchObject({
       end: "miss",
-      reached: 18,
+      reached: 28,
       missSlot: 2,
       counter: { slot: 3, result: "stopped" },
     });
-    expect(flow.closestMiss).toBe(32);
+    expect(flow.closestMiss).toBe(22);
   });
 
   it("records a conceded goal after two misses", () => {
@@ -66,15 +66,15 @@ describe("buildFlow", () => {
     const flow = buildFlow(play([COMMON, COMMON, COMMON, null, COMMON, MID]));
     const [first, second] = flow.attacks;
     expect(first).toMatchObject({ half: 1, end: "miss", missSlot: 4, counter: { slot: 9, result: "stopped" } });
-    expect(second).toMatchObject({ half: 2, reached: 18, end: "whistle" });
+    expect(second).toMatchObject({ half: 2, reached: 28, end: "whistle" });
     expect(second?.steps[0]?.slot).toBe(5);
   });
 
   it("splits an attack still alive at half-time", () => {
     const flow = buildFlow(play([COMMON, COMMON, COMMON, COMMON, COMMON]));
     expect(flow.attacks.map((a) => [a.half, a.reached, a.end])).toEqual([
-      [1, 20, "whistle"],
-      [2, 5, "whistle"],
+      [1, 40, "whistle"],
+      [2, 10, "whistle"],
     ]);
   });
 

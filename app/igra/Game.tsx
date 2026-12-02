@@ -6,6 +6,7 @@ import { Pitch } from "@/components/Pitch";
 import { Scoreboard } from "@/components/Scoreboard";
 import { formatDay } from "@/lib/day";
 import { ANSWER_WINDOW_MS, type MatchState } from "@/lib/game/engine";
+import { isSoundEnabled, playSound, setSoundEnabled, unlockSound } from "@/lib/sound";
 import type { GameView, MoveView } from "@/lib/game/view";
 import { loadGameAction, submitAnswerAction } from "./actions";
 import { Finished } from "./Finished";
@@ -30,7 +31,18 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
   const [answer, setAnswer] = useState("");
   const [remaining, setRemaining] = useState(ANSWER_WINDOW_MS);
   const [error, setError] = useState<string | null>(null);
+  const [sound, setSound] = useState(true);
   const router = useRouter();
+
+  // localStorage is client-only; read it after mount to keep the first render hydration-safe.
+  useEffect(() => setSound(isSoundEnabled()), []);
+
+  const toggleSound = () => {
+    const next = !sound;
+    setSoundEnabled(next);
+    setSound(next);
+    if (next) unlockSound();
+  };
 
   const deadline = useRef<number>(0);
   const submitting = useRef(false);
@@ -74,6 +86,8 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
           return;
         }
         setStage({ kind: "reveal", move: result.move, state: result.state });
+        if (result.move.outcome === "goal") playSound("goal");
+        else if (result.move.outcome === "conceded") playSound("conceded");
         window.setTimeout(() => void reload(), REVEAL_MS);
       } catch {
         submitting.current = false;
@@ -96,6 +110,8 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Submitting is a user gesture: the only safe moment to let the browser start audio.
+    unlockSound();
     if (answer.trim()) void submit(answer);
   };
 
@@ -123,6 +139,15 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
         goalsAgainst={shown.goalsAgainst}
         meta={progressLabel(view.state, view.current.isStoppage)}
       />
+      <button
+        type="button"
+        className="sound-toggle"
+        onClick={toggleSound}
+        aria-pressed={sound}
+        aria-label={sound ? "Isključi zvuk" : "Uključi zvuk"}
+      >
+        {sound ? "🔊 Zvuk" : "🔇 Bez zvuka"}
+      </button>
       <Pitch ball={shown.ball} phase={shown.phase} />
 
       {stage.kind === "reveal" ? (
@@ -157,6 +182,7 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
               type="text"
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
+              onKeyDown={unlockSound}
               maxLength={80}
               autoComplete="off"
               autoCorrect="off"

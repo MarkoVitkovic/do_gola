@@ -8,7 +8,7 @@ Vlasnik projekta je senior software engineer. Komunikacija na hrvatskom, kod i k
 - Svaki dan isti set za sve: 8 nogometnih kategorija, 20 sekundi po kategoriji, jedan odgovor.
 - Dva poluvremena po 4 kategorije. Slotovi 1–4 i 5–8; slotovi 9 i 10 su nadoknada.
 - Svaki napad kreće sa centra, 50 m do gola. Rijetkost odgovora određuje metre:
-  >20 % → 5 m, 10–20 % → 10 m, 3–10 % → 18 m, 1–3 % → 28 m, <1 % → 40 m.
+  >20 % → 10 m, 10–20 % → 18 m, 3–10 % → 28 m, 1–3 % → 40 m, <1 % → 50 m (izravno gol).
 - 50 m = gol, lopta se vraća na centar. Na poluvremenu lopta se vraća na centar.
 - Promašaj (kriv odgovor ili isteklo vrijeme, tretiraju se isto) pokreće kontru protivnika.
   Sljedeći točan odgovor zaustavlja kontru; drugi promašaj zaredom je primljen gol.
@@ -56,6 +56,11 @@ Vlasnik projekta igra igru i ne smije unaprijed znati setove ni točne odgovore.
 - Engine (`lib/game/engine.ts`) je čista funkcija; promjene pravila idu tamo i u testove.
 - Rijetkost je Bayesovski izglađena (`lib/game/rarity.ts`) da riješi hladni start.
 - Dan igre je po vremenskoj zoni Europe/Zagreb (`lib/day.ts`).
+- Prijave odgovora (`answer_reports`, `lib/reports/service.ts`): igrač nakon utakmice prijavi odbijen
+  odgovor, admin (`profiles.is_admin`, postavlja se ručno SQL-om) ga na `/admin/prijave` prihvati kao novi
+  odgovor ili varijantu postojećeg, ili odbije. Prihvaćanje preračunava sve završene utakmice tog dana s tim
+  odgovorom (`lib/game/rescore.ts` + SQL `apply_rescore`). Admin je i igrač: prijave za današnji set vidi
+  tek kad odigra.
 - Shema je u `supabase/migrations/`. Nove promjene idu u novu migraciju, ne u postojeću.
   Nakon promjene sheme ažuriraj `lib/supabase/database.types.ts`.
 
@@ -75,6 +80,6 @@ Vlasnik projekta igra igru i ne smije unaprijed znati setove ni točne odgovore.
 - Tablica lige računa se pri svakom otvaranju; premjestiti u noćni posao (pg_cron).
 - Status lige ne prelazi automatski u `finished`.
 - Nema promjene imena ni brisanja računa.
-- Nema admin sučelja; setovi se uvoze skriptom.
+- Admin sučelje postoji samo za prijave; setovi se uvoze skriptom.
 - Javne lige nisu implementirane.
 - Prije lansiranja: vlastiti SMTP za Supabase Auth.

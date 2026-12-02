@@ -3,18 +3,24 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { LeaguesGlance } from "@/components/LeaguesGlance";
 import { MonthSummary } from "@/components/MonthSummary";
+import { Rules } from "@/components/Rules";
 import { requireUser } from "@/lib/auth";
 import { formatDay, gameDay } from "@/lib/day";
 import { loadPlayerGlance } from "@/lib/game/insights-service";
 import { plural } from "@/lib/plural";
 import { loadProfile } from "@/lib/profile";
+import { listMyReports, type MyReport } from "@/lib/reports/service";
 import { signOut } from "../auth-actions";
 
 export const metadata: Metadata = { title: "Profil – Do gola?" };
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const [profile, glance] = await Promise.all([loadProfile(user.id), loadPlayerGlance(user.id)]);
+  const [profile, glance, reports] = await Promise.all([
+    loadProfile(user.id),
+    loadPlayerGlance(user.id),
+    listMyReports(user.id),
+  ]);
   if (!profile) notFound();
 
   return (
@@ -48,6 +54,8 @@ export default async function ProfilePage() {
 
       <MonthSummary month={glance.month} streak={glance.streak} />
       <LeaguesGlance leagues={glance.leagues} />
+      {reports.length > 0 ? <MyReports reports={reports} /> : null}
+      <Rules />
 
       <form action={signOut}>
         <button type="submit" className="button button--quiet">
@@ -55,5 +63,37 @@ export default async function ProfilePage() {
         </button>
       </form>
     </div>
+  );
+}
+
+const REPORT_STATUS: Record<MyReport["status"], { readonly text: string; readonly tone: string }> = {
+  pending: { text: "Čeka pregled", tone: "pending" },
+  approved: { text: "Prihvaćeno, utakmica preračunata", tone: "approved" },
+  rejected: { text: "Odbijeno", tone: "rejected" },
+};
+
+function MyReports({ reports }: { readonly reports: readonly MyReport[] }) {
+  return (
+    <section className="panel" id="prijave" aria-labelledby="reports-title">
+      <h2 id="reports-title" className="section-title">
+        Tvoje prijave
+      </h2>
+      <ul className="my-reports">
+        {reports.map((r) => (
+          <li key={r.id}>
+            <span className="muted small">
+              {formatDay(r.day)} · {r.prompt}
+            </span>
+            <span>
+              <strong>{r.rawAnswer}</strong>{" "}
+              <span className={`report-status report-status--${REPORT_STATUS[r.status].tone}`}>
+                {REPORT_STATUS[r.status].text}
+              </span>
+            </span>
+            {r.reviewerNote ? <span className="small muted">„{r.reviewerNote}”</span> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

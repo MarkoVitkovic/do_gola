@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { Pitch } from "@/components/Pitch";
 import type { GameView } from "@/lib/game/view";
+import { unlockSound } from "@/lib/sound";
 import { loadGameAction } from "./igra/actions";
 import { Game } from "./igra/Game";
 
@@ -42,7 +43,11 @@ export function PlayGate({ inProgress, overline, children }: Props) {
         <h1 style={{ marginTop: "0.25rem" }}>{inProgress ? "Utakmica je u tijeku" : "Današnja utakmica čeka"}</h1>
       </div>
       <Pitch ball={inProgress ? 25 : 0} phase="attack" />
-      <button type="button" className="button" onClick={() => void start()} disabled={loading}>
+      <button type="button" className="button" onClick={() => {
+          // The kick-off click unlocks audio, so even a timed-out first answer can play a sound.
+          unlockSound();
+          void start();
+        }} disabled={loading}>
         {loading ? "Izlazak na teren…" : inProgress ? "Nastavi utakmicu" : "Igraj"}
       </button>
       <p className="muted small" style={{ margin: 0 }}>

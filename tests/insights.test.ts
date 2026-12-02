@@ -100,9 +100,9 @@ describe("buildAnswerStats", () => {
     const { totalCorrect, answers } = buildAnswerStats(candidates, new Map(), null);
     expect(totalCorrect).toBe(0);
     expect(answers.map((a) => a.label)).toEqual(["Alpha", "Gamma", "Beta"]);
-    // Prior 0.5 -> common answer, 5 m; prior 0.05 -> 18 m.
-    expect(answers[0]?.meters).toBe(5);
-    expect(answers[2]?.meters).toBe(18);
+    // Prior 0.5 -> common answer, 10 m; prior 0.05 -> 28 m.
+    expect(answers[0]?.meters).toBe(10);
+    expect(answers[2]?.meters).toBe(28);
     expect(answers.every((a) => a.percent === 0)).toBe(true);
   });
 

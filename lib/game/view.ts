@@ -70,7 +70,12 @@ export type GameView =
       /** Only ever built once the viewer's own match is finished: it reveals the day's answers. */
       readonly insights: DayInsights;
       readonly glance: PlayerGlance;
+      /** Answer-report status per slot; slots that can't be reported are absent. */
+      readonly reports: Readonly<Record<number, ReportState>>;
     };
+
+/** "none": a wrong typed answer that hasn't been reported yet. */
+export type ReportState = "none" | "pending" | "approved" | "rejected";
 
 export interface SubmitResult {
   /** null when the submit was stale; the client should reload the game. */

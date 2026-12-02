@@ -41,11 +41,12 @@ export interface MeterTier {
 
 /** Ordered from most common to rarest; the first tier whose minShare the answer reaches wins. */
 export const METER_TIERS: readonly MeterTier[] = [
-  { minShare: 0.2, meters: 5, label: "Kratki pas" },
-  { minShare: 0.1, meters: 10, label: "Dodavanje" },
-  { minShare: 0.03, meters: 18, label: "Prodor" },
-  { minShare: 0.01, meters: 28, label: "Duga lopta" },
-  { minShare: 0, meters: 40, label: "Probijena linija" },
+  { minShare: 0.2, meters: 10, label: "Kratki pas" },
+  { minShare: 0.1, meters: 18, label: "Dodavanje" },
+  { minShare: 0.03, meters: 28, label: "Prodor" },
+  { minShare: 0.01, meters: 40, label: "Duga lopta" },
+  // The rarest answers go straight in: a lone run from the halfway line.
+  { minShare: 0, meters: 50, label: "Solo prodor" },
 ];
 
 export function initialState(): MatchState {

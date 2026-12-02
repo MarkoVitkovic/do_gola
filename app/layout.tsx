@@ -46,6 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <nav className="nav" aria-label="Glavna navigacija">
               {user ? (
                 <>
+                  {profile?.isAdmin ? <Link href="/admin/prijave">Admin</Link> : null}
                   <Link href="/lige">Lige</Link>
                   {profile ? (
                     <Link href="/profil" className="profile-chip" aria-label={`Profil: ${profile.name}, niz ${profile.streak} dana`}>

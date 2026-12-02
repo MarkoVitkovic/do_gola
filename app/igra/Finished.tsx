@@ -7,7 +7,7 @@ import { Scoreboard } from "@/components/Scoreboard";
 import { formatDay } from "@/lib/day";
 import { clampGoalDiff, type CategoryInsight, type DayInsights, type GoalDiffBucket } from "@/lib/game/insights";
 import { formatScore, goalDiff } from "@/lib/game/result";
-import type { BenchmarkView, GameView, MoveView, PlayerGlance } from "@/lib/game/view";
+import type { BenchmarkView, GameView, MoveView, PlayerGlance, ReportState } from "@/lib/game/view";
 import {
   formatGoalDiff,
   formatPercent,
@@ -18,7 +18,9 @@ import {
   players,
   RESULT_WORD,
 } from "./format";
+import { AnswerList } from "./AnswerList";
 import { MatchFlow } from "./MatchFlow";
+import { ReportBox } from "./ReportBox";
 
 type FinishedView = Extract<GameView, { status: "finished" }>;
 
@@ -41,10 +43,10 @@ export function Finished({ view }: { readonly view: FinishedView }) {
         <h2 id="moves-title" className="section-title">
           Tvoji potezi
         </h2>
-        <p className="muted small">Otvori kategoriju za sve točne odgovore i koliko koji vrijedi.</p>
+        <p className="muted small">Klikni kategoriju za sve točne odgovore, koliko je igrača dalo koji i koliko metara donosi.</p>
         <ul className="moves">
           {history.map((move) => (
-            <MoveItem key={move.slot} move={move} insight={bySlot.get(move.slot)} />
+            <MoveItem key={move.slot} move={move} insight={bySlot.get(move.slot)} report={view.reports[move.slot]} />
           ))}
         </ul>
       </section>
@@ -175,7 +177,15 @@ function Histogram({ buckets, myBucket }: { readonly buckets: readonly GoalDiffB
   );
 }
 
-function MoveItem({ move, insight }: { readonly move: MoveView; readonly insight: CategoryInsight | undefined }) {
+function MoveItem({
+  move,
+  insight,
+  report,
+}: {
+  readonly move: MoveView;
+  readonly insight: CategoryInsight | undefined;
+  readonly report: ReportState | undefined;
+}) {
   const tone = outcomeTitle(move).tone;
   const shown = move.matchedLabel ?? move.answer ?? "Bez odgovora";
   const typed = move.matchedLabel && move.answer && move.answer !== move.matchedLabel ? move.answer : null;
@@ -194,33 +204,10 @@ function MoveItem({ move, insight }: { readonly move: MoveView; readonly insight
           </span>
           <span className={`move__result move__result--${tone}`}>{outcomeShort(move)}</span>
         </summary>
+        {report && move.answer ? <ReportBox slot={move.slot} answer={move.answer} initial={report} /> : null}
         {insight ? <AnswerList insight={insight} /> : null}
       </details>
     </li>
-  );
-}
-
-function AnswerList({ insight }: { readonly insight: CategoryInsight }) {
-  return (
-    <div className="answers">
-      <p className="muted small">
-        {insight.totalCorrect === 0
-          ? "Još nitko nije pogodio. Metri su procjena prije prvih odgovora."
-          : `${players(insight.totalCorrect)} pogodilo. Metri su ono što odgovor vrijedi sada.`}
-      </p>
-      <ol className="answers__list">
-        {insight.answers.map((answer) => (
-          <li key={answer.label} className={answer.mine ? "is-mine" : undefined}>
-            <span className="answers__label">
-              {answer.label}
-              {answer.mine ? <span className="badge">tvoj</span> : null}
-            </span>
-            <span className="answers__share">{answer.players > 0 ? formatPercent(answer.percent) : "–"}</span>
-            <span className="answers__meters">{answer.meters} m</span>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }
 
