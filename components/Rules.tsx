@@ -149,6 +149,10 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
             <span aria-hidden="true">⏳</span> Promašaj na zadnjoj kategoriji poluvremena donosi pitanje u nadoknadi,
             koje odlučuje kontru.
           </li>
+          <li>
+            <span aria-hidden="true">🔢</span> Zato utakmica ima 8 pitanja, a do 2 dodatna u nadoknadi. Netko odigra 8,
+            netko 9 ili 10, ovisno o tome je li promašio zadnju kategoriju poluvremena.
+          </li>
         </ul>
       </details>
 

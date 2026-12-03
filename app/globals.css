@@ -2156,3 +2156,32 @@ div.clarify {
   display: flex;
   gap: 0.4rem;
 }
+
+/* Loading ----------------------------------------------------------------------- */
+
+.loading {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 4rem 0;
+}
+
+.loading__ball {
+  font-size: 2rem;
+  animation: loading-bounce 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes loading-bounce {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+  to {
+    transform: translateY(-0.8rem) rotate(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading__ball {
+    animation: none;
+  }
+}

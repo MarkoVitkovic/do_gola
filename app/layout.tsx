@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { getSessionUser } from "@/lib/auth";
 import { loadProfile } from "@/lib/profile";
@@ -31,10 +31,7 @@ export const viewport: Viewport = {
   themeColor: "#14191b",
 };
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-  const user = await getSessionUser();
-  const profile = user ? await loadProfile(user.id) : null;
-
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="hr" className={`${barlow.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable}`}>
       <body>
@@ -43,31 +40,43 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Link href="/" className="brand">
               Do gola?
             </Link>
-            <nav className="nav" aria-label="Glavna navigacija">
-              {user ? (
-                <>
-                  {profile?.isAdmin ? <Link href="/admin/prijave">Admin</Link> : null}
-                  <Link href="/lige">Lige</Link>
-                  {profile ? (
-                    <Link href="/profil" className="profile-chip" aria-label={`Profil: ${profile.name}, niz ${profile.streak} dana`}>
-                      <Avatar id={profile.id} name={profile.name} src={profile.avatarUrl} size="sm" />
-                      <span className="profile-chip__name">{profile.name}</span>
-                      <span className={`profile-chip__streak${profile.playedToday ? "" : " is-pending"}`} aria-hidden="true">
-                        🔥 {profile.streak}
-                      </span>
-                    </Link>
-                  ) : (
-                    <Link href="/profil">Profil</Link>
-                  )}
-                </>
-              ) : (
-                <Link href="/login">Prijava</Link>
-              )}
-            </nav>
+            {/* Streams in separately: the page must not wait for the profile query. */}
+            <Suspense fallback={<nav className="nav" aria-label="Glavna navigacija" />}>
+              <Nav />
+            </Suspense>
           </header>
           <main>{children}</main>
         </div>
       </body>
     </html>
+  );
+}
+
+async function Nav() {
+  const user = await getSessionUser();
+  const profile = user ? await loadProfile(user.id) : null;
+
+  return (
+    <nav className="nav" aria-label="Glavna navigacija">
+      {user ? (
+        <>
+          {profile?.isAdmin ? <Link href="/admin/prijave">Admin</Link> : null}
+          <Link href="/lige">Lige</Link>
+          {profile ? (
+            <Link href="/profil" className="profile-chip" aria-label={`Profil: ${profile.name}, niz ${profile.streak} dana`}>
+              <Avatar id={profile.id} name={profile.name} src={profile.avatarUrl} size="sm" />
+              <span className="profile-chip__name">{profile.name}</span>
+              <span className={`profile-chip__streak${profile.playedToday ? "" : " is-pending"}`} aria-hidden="true">
+                🔥 {profile.streak}
+              </span>
+            </Link>
+          ) : (
+            <Link href="/profil">Profil</Link>
+          )}
+        </>
+      ) : (
+        <Link href="/login">Prijava</Link>
+      )}
+    </nav>
   );
 }
