@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editDistance, matchAnswer, normalizeAnswer } from "../lib/game/matching";
+import { editDistance, matchAnswer, normalizeAnswer, resolveAnswer } from "../lib/game/matching";
 
 const candidates = [
   { id: "modric", keys: ["luka modric", "modric"] },
@@ -54,5 +54,28 @@ describe("matchAnswer", () => {
   it("rejects empty and unknown answers", () => {
     expect(matchAnswer("  ", candidates)).toBeNull();
     expect(matchAnswer("Messi", candidates)).toBeNull();
+  });
+});
+
+describe("resolveAnswer", () => {
+  it("lists every answer sharing an ambiguous surname", () => {
+    const result = resolveAnswer("Kovač", candidates);
+    expect(result.kind).toBe("ambiguous");
+    expect(result.kind === "ambiguous" ? [...result.ids].sort() : []).toEqual(["kovac-niko", "kovac-robert"]);
+  });
+
+  it("resolves a picked full name from the ambiguous list", () => {
+    expect(resolveAnswer("Niko Kovač", candidates)).toEqual({ kind: "match", id: "kovac-niko", partial: false });
+  });
+
+  it("flags a surname-only match as partial", () => {
+    expect(resolveAnswer("Šuker", candidates)).toEqual({ kind: "match", id: "suker", partial: true });
+    expect(resolveAnswer("Sukker", candidates)).toEqual({ kind: "match", id: "suker", partial: true });
+    // "modric" is a listed alias, so it is a deliberate full match.
+    expect(resolveAnswer("Modrić", candidates)).toEqual({ kind: "match", id: "modric", partial: false });
+  });
+
+  it("reports nothing for a wrong answer", () => {
+    expect(resolveAnswer("Nepostojeći", candidates)).toEqual({ kind: "none" });
   });
 });

@@ -16,7 +16,7 @@ import {
   TOTAL_SLOTS,
 } from "./engine";
 import { loadDayInsights, loadPlayerGlance } from "./insights-service";
-import { matchAnswer } from "./matching";
+import { resolveAnswer } from "./matching";
 import { loadReportStates } from "../reports/service";
 import { smoothedShare } from "./rarity";
 import { compareScores } from "./result";
@@ -141,13 +141,31 @@ interface Judged extends Omit<Commit, "rawAnswer"> {
   readonly label: string | null;
 }
 
-async function judgeAnswer(db: AdminClient, categoryId: string, rawAnswer: string): Promise<Judged> {
+interface Ambiguous {
+  readonly ambiguous: true;
+}
+
+interface NeedsConfirm {
+  readonly confirm: string;
+}
+
+async function judgeAnswer(
+  db: AdminClient,
+  categoryId: string,
+  rawAnswer: string,
+): Promise<Judged | Ambiguous | NeedsConfirm> {
   const candidates = ensure(
     await db.from("category_answers").select("id, label, keys, prior_share").eq("category_id", categoryId),
     "load answers",
   );
-  const answerId = matchAnswer(rawAnswer, candidates);
-  if (!answerId) return { verdict: { kind: "wrong" }, answerId: null, share: null, label: null };
+  const resolution = resolveAnswer(rawAnswer, candidates);
+  if (resolution.kind === "ambiguous") return { ambiguous: true };
+  if (resolution.kind === "none") return { verdict: { kind: "wrong" }, answerId: null, share: null, label: null };
+  const answerId = resolution.id;
+  if (resolution.partial) {
+    const label = candidates.find((c) => c.id === answerId)?.label;
+    if (label) return { confirm: label };
+  }
 
   const [same, total] = await Promise.all([
     db.from("moves").select("id", { count: "exact", head: true }).eq("category_id", categoryId).eq("answer_id", answerId),
@@ -321,10 +339,15 @@ export async function submitAnswer(userId: string, slot: number, rawAnswer: stri
   );
 
   const trimmed = rawAnswer.trim();
-  const judged: Judged =
+  const judgement: Judged | Ambiguous | NeedsConfirm =
     isExpired(move, Date.now()) || trimmed.length === 0
       ? { verdict: { kind: "timeout" }, answerId: null, share: null, label: null }
       : await judgeAnswer(db, move.category_id, trimmed);
+
+  // Nothing is recorded: the move stays open and the server clock keeps the deadline honest.
+  if ("ambiguous" in judgement) return { move: null, state: toState(match), ambiguous: true };
+  if ("confirm" in judgement) return { move: null, state: toState(match), confirm: judgement.confirm };
+  const judged = judgement;
 
   const rawToStore = trimmed.length > 0 ? trimmed : null;
   const committed = await commitMove(db, match, { ...judged, rawAnswer: rawToStore });

@@ -81,4 +81,15 @@ export interface SubmitResult {
   /** null when the submit was stale; the client should reload the game. */
   readonly move: MoveView | null;
   readonly state: MatchState | null;
+  /**
+   * The answer fits several valid answers equally well (e.g. a shared surname). Nothing was
+   * recorded and the clock keeps running; the player should type the full name. The candidates
+   * are deliberately not revealed.
+   */
+  readonly ambiguous?: true;
+  /**
+   * Only the surname matched one valid answer. Nothing was recorded; the player confirms by
+   * sending this full name back as plain text, or keeps typing.
+   */
+  readonly confirm?: string;
 }

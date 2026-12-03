@@ -32,6 +32,10 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
   const [remaining, setRemaining] = useState(ANSWER_WINDOW_MS);
   const [error, setError] = useState<string | null>(null);
   const [sound, setSound] = useState(true);
+  /** The last answer fit several valid answers; the player should type the full name. */
+  const [ambiguous, setAmbiguous] = useState(false);
+  /** Only the surname matched: "Misliš <full name>?" waits for the player's yes or no. */
+  const [confirm, setConfirm] = useState<string | null>(null);
   const router = useRouter();
 
   // localStorage is client-only; read it after mount to keep the first render hydration-safe.
@@ -55,6 +59,8 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
     if (!current) return;
     deadline.current = Date.now() + current.remainingMs;
     setRemaining(current.remainingMs);
+    setAmbiguous(false);
+    setConfirm(null);
     submitting.current = false;
     inputRef.current?.focus();
   }, [current]);
@@ -81,6 +87,16 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
 
       try {
         const result = await submitAnswerAction({ slot: current.slot, answer: value });
+        if (result.ambiguous || result.confirm) {
+          setAmbiguous(result.ambiguous === true);
+          setConfirm(result.confirm ?? null);
+          submitting.current = false;
+          setStage({ kind: "question" });
+          inputRef.current?.focus();
+          return;
+        }
+        setAmbiguous(false);
+        setConfirm(null);
         if (!result.move || !result.state) {
           await reload();
           return;
@@ -157,7 +173,14 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
           </div>
           {stage.move.matchedLabel ? (
             <p style={{ marginBottom: 0 }}>
-              {stage.move.matchedLabel}: isto je odgovorilo {sharePercent(stage.move.share)} igrača.
+              {stage.move.answer && stage.move.answer.trim().toLowerCase() !== stage.move.matchedLabel.toLowerCase() ? (
+                <>
+                  „{stage.move.answer}” priznato kao <strong>{stage.move.matchedLabel}</strong>.{" "}
+                </>
+              ) : (
+                <>{stage.move.matchedLabel}: </>
+              )}
+              isto je odgovorilo {sharePercent(stage.move.share)} igrača.
             </p>
           ) : stage.move.answer ? (
             <p style={{ marginBottom: 0 }}>„{stage.move.answer}“ nije točan odgovor.</p>
@@ -195,6 +218,40 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
               {seconds} s
             </button>
           </form>
+          {confirm ? (
+            <div className="clarify" role="status" aria-live="polite">
+              <span>Misliš {confirm}?</span>
+              <span className="clarify__actions">
+                <button
+                  type="button"
+                  className="button button--small"
+                  disabled={stage.kind === "submitting"}
+                  onClick={() => {
+                    unlockSound();
+                    setAnswer(confirm);
+                    void submit(confirm);
+                  }}
+                >
+                  Da
+                </button>
+                <button
+                  type="button"
+                  className="button button--quiet button--small"
+                  onClick={() => {
+                    setConfirm(null);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  Ne
+                </button>
+              </span>
+            </div>
+          ) : null}
+          {ambiguous ? (
+            <p className="clarify" role="status" aria-live="polite">
+              Više odgovora odgovara tom upisu. Napiši puno ime i prezime.
+            </p>
+          ) : null}
         </div>
       )}
 

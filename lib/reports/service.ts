@@ -301,6 +301,19 @@ export async function approveReports(
   const clash = candidates.find((c) => c.id !== targetId && c.keys.some((k) => newKeys.has(k)));
   if (clash) throw new AppError("clash", `Taj oblik već pripada odgovoru „${clash.label}”.`);
 
+  // A bare surname shared with other answers must stay ambiguous: the game asks "Koga misliš?".
+  const sharedSurname = candidates.find(
+    (c) =>
+      c.id !== targetId &&
+      c.keys.some((k) => k.includes(" ") && newKeys.has(k.slice(k.lastIndexOf(" ") + 1))),
+  );
+  if (sharedSurname) {
+    throw new AppError(
+      "clash",
+      `To prezime ima i „${sharedSurname.label}”. Igra u tom slučaju nudi izbor, pa ga ne dodaj kao varijantu.`,
+    );
+  }
+
   let answerId: string;
   let priorShare: number;
   if (approval.mode === "new") {

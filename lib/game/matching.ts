@@ -72,16 +72,26 @@ function onlyId(ids: ReadonlySet<string>): string | null {
   return id ?? null;
 }
 
-/**
- * Resolves a raw answer to exactly one valid answer, or null.
- * Ambiguity is always a miss: picking one of two candidates would be a coin flip the player can't see.
- */
-export function matchAnswer(raw: string, candidates: readonly AnswerCandidate[]): string | null {
+export type Resolution =
+  /** `partial`: only the surname matched (e.g. "Kane" for "Harry Kane"); the game asks to confirm. */
+  | { readonly kind: "match"; readonly id: string; readonly partial: boolean }
+  /** Several answers fit equally well (e.g. a shared surname); the player has to pick. */
+  | { readonly kind: "ambiguous"; readonly ids: readonly string[] }
+  | { readonly kind: "none" };
+
+function resolved(ids: ReadonlySet<string>, partial: boolean): Resolution {
+  const only = onlyId(ids);
+  if (only) return { kind: "match", id: only, partial };
+  return ids.size > 1 ? { kind: "ambiguous", ids: [...ids] } : { kind: "none" };
+}
+
+/** Resolves a raw answer to one valid answer, a set of equally good candidates, or nothing. */
+export function resolveAnswer(raw: string, candidates: readonly AnswerCandidate[]): Resolution {
   const input = normalizeAnswer(raw);
-  if (input.length < 2) return null;
+  if (input.length < 2) return { kind: "none" };
 
   const exact = new Set(candidates.filter((c) => c.keys.includes(input)).map((c) => c.id));
-  if (exact.size > 0) return onlyId(exact);
+  if (exact.size > 0) return resolved(exact, false);
 
   const singleWord = !input.includes(" ");
   if (singleWord) {
@@ -90,28 +100,41 @@ export function matchAnswer(raw: string, candidates: readonly AnswerCandidate[])
         .filter((c) => c.keys.some((key) => key.includes(" ") && lastToken(key) === input))
         .map((c) => c.id),
     );
-    if (bySurname.size > 0) return onlyId(bySurname);
+    if (bySurname.size > 0) return resolved(bySurname, true);
   }
 
   const max = allowedTypos(input.length);
-  if (max === 0) return null;
+  if (max === 0) return { kind: "none" };
 
   let best = max + 1;
   let bestIds = new Set<string>();
+  let bestPartial = false;
   for (const candidate of candidates) {
     for (const key of candidate.keys) {
-      const targets = singleWord && key.includes(" ") ? [key, lastToken(key)] : [key];
-      for (const target of targets) {
+      const surname = singleWord && key.includes(" ") ? lastToken(key) : null;
+      const targets: [string, boolean][] = surname ? [[key, false], [surname, true]] : [[key, false]];
+      for (const [target, partial] of targets) {
         const distance = editDistance(input, target, max);
         if (distance < best) {
           best = distance;
           bestIds = new Set([candidate.id]);
+          bestPartial = partial;
         } else if (distance === best && distance <= max) {
           bestIds.add(candidate.id);
+          bestPartial ||= partial;
         }
       }
     }
   }
 
-  return best <= max ? onlyId(bestIds) : null;
+  return best <= max ? resolved(bestIds, bestPartial) : { kind: "none" };
+}
+
+/**
+ * Resolves a raw answer to exactly one valid answer, or null.
+ * Ambiguity is a miss here; the live game asks the player to pick instead (see resolveAnswer).
+ */
+export function matchAnswer(raw: string, candidates: readonly AnswerCandidate[]): string | null {
+  const result = resolveAnswer(raw, candidates);
+  return result.kind === "match" ? result.id : null;
 }
