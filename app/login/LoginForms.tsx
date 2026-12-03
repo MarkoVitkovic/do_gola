@@ -5,6 +5,9 @@ import { type AuthFormState, signInWithEmail, signInWithGoogle, signUpWithEmail 
 
 type Mode = "signin" | "signup";
 
+/** Google sign-in is wired up but the OAuth provider isn't configured in Supabase yet. Flip to re-enable. */
+const GOOGLE_ENABLED = false;
+
 export function LoginForms({ next }: { readonly next: string }) {
   const [mode, setMode] = useState<Mode>("signin");
   const [signInState, signInAction, signingIn] = useActionState<AuthFormState, FormData>(signInWithEmail, {});
@@ -15,14 +18,18 @@ export function LoginForms({ next }: { readonly next: string }) {
 
   return (
     <div className="panel">
-      <form action={signInWithGoogle}>
-        <input type="hidden" name="next" value={next} />
-        <button type="submit" className="button button--quiet">
-          Nastavi s Google računom
-        </button>
-      </form>
+      {GOOGLE_ENABLED ? (
+        <>
+          <form action={signInWithGoogle}>
+            <input type="hidden" name="next" value={next} />
+            <button type="submit" className="button button--quiet">
+              Nastavi s Google računom
+            </button>
+          </form>
 
-      <div className="divider">ili emailom</div>
+          <div className="divider">ili emailom</div>
+        </>
+      ) : null}
 
       <form action={mode === "signin" ? signInAction : signUpAction} noValidate>
         <input type="hidden" name="next" value={next} />

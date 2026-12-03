@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LeaguesGlance } from "@/components/LeaguesGlance";
 import { MonthSummary } from "@/components/MonthSummary";
 import { Pitch } from "@/components/Pitch";
+import { Rules } from "@/components/Rules";
 import { getSessionUser } from "@/lib/auth";
 import { formatDay, gameDay } from "@/lib/day";
 import { loadPlayerGlance } from "@/lib/game/insights-service";
@@ -27,6 +28,7 @@ export default async function HomePage() {
     <>
       <MonthSummary month={glance.month} streak={glance.streak} />
       <LeaguesGlance leagues={glance.leagues} />
+      <Rules />
     </>
   );
 
@@ -56,13 +58,14 @@ function Landing() {
       <h1>Što rjeđi odgovor, to bliže golu.</h1>
       <Pitch ball={32} phase="attack" />
       <p>
-        Svaki dan 8 nogometnih kategorija i 20 sekundi za svaku. Čest odgovor je kratki pas, rijedak probija linije.
-        Promašaj otvara kontru, a dva zaredom znače primljen gol.
+        Svaki dan 8 nogometnih kategorija i 20 sekundi za svaku. Čest odgovor je kratki pas, rijedak probija linije,
+        a brz odgovor nosi loptu dalje. Promašaj otvara kontru, a dva zaredom znače primljen gol.
       </p>
       <p>Igraj sam protiv prosječnog igrača dana ili skupi ekipu u ligu s tablicom i kolima.</p>
       <Link href="/login" className="button">
         Igraj današnju utakmicu
       </Link>
+      <Rules />
     </div>
   );
 }

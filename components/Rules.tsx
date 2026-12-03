@@ -1,10 +1,14 @@
-import { ANSWER_WINDOW_MS, GOAL_DISTANCE, METER_TIERS, SPEED_TIERS } from "@/lib/game/engine";
+import { ANSWER_WINDOW_MS, GOAL_DISTANCE, METER_TIERS, metersFor, SPEED_TIERS } from "@/lib/game/engine";
 import { LEAGUE_MAX_PLAYERS, LEAGUE_MIN_PLAYERS } from "@/lib/league/schedule";
 
 const SECONDS = ANSWER_WINDOW_MS / 1000;
 
 function percent(share: number): string {
   return `${Math.round(share * 100)} %`;
+}
+
+function factor(value: number): string {
+  return `×${String(value).replace(".", ",")}`;
 }
 
 /** Human label for each tier's share range, derived from METER_TIERS so it never drifts from the engine. */
@@ -15,6 +19,18 @@ function tierRange(index: number): string {
   if (!upper) return `više od ${percent(tier.minShare)}`;
   if (tier.minShare === 0) return `manje od ${percent(upper.minShare)}`;
   return `${percent(tier.minShare)} – ${percent(upper.minShare)}`;
+}
+
+/** A share that falls inside the tier, so metersFor() gives exactly that tier's distance. */
+function shareIn(index: number): number {
+  const tier = METER_TIERS[index];
+  const upper = index > 0 ? METER_TIERS[index - 1] : undefined;
+  if (!tier) return 1;
+  return upper ? (tier.minShare + upper.minShare) / 2 : Math.min(1, tier.minShare + 0.1);
+}
+
+function metersCell(meters: number): string {
+  return meters >= GOAL_DISTANCE ? "gol" : `${meters} m`;
 }
 
 export function Rules({ open = false }: { readonly open?: boolean }) {
@@ -31,8 +47,8 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
             <span aria-hidden="true">📅</span> Svaki dan svi igraju isti set: 8 kategorija u dva poluvremena po 4.
           </li>
           <li>
-            <span aria-hidden="true">⏱️</span> Za svaku kategoriju imaš {SECONDS} sekundi i jedan odgovor. Timer teče i
-            kad osvježiš stranicu.
+            <span aria-hidden="true">⏱️</span> Za svaku kategoriju imaš {SECONDS} sekundi i jedan odgovor. Timer kreće
+            tek kad klikneš Igraj i teče i kad osvježiš stranicu.
           </li>
           <li>
             <span aria-hidden="true">🕛</span> Novi set kreće u ponoć (hrvatsko vrijeme).
@@ -41,7 +57,7 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
       </details>
 
       <details className="rules__item" open={open}>
-        <summary>Napad i metri</summary>
+        <summary>Napad, metri i brzina</summary>
         <ul className="how">
           <li>
             <span aria-hidden="true">⚽</span> Svaki napad kreće sa centra, do gola je {GOAL_DISTANCE} m.
@@ -50,6 +66,16 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
             <span aria-hidden="true">💎</span> Točan odgovor gura loptu naprijed. Što je rjeđi (manje igrača ga je dalo),
             to ide dalje.
           </li>
+          <li>
+            <span aria-hidden="true">⚡</span> Brzina množi metre:{" "}
+            {SPEED_TIERS.map((tier, i) => (
+              <span key={tier.maxMs}>
+                {i > 0 ? ", " : ""}
+                do {tier.maxMs / 1000} s {factor(tier.factor)}
+              </span>
+            ))}
+            , sporije bez bonusa.
+          </li>
         </ul>
         <div className="table-wrap">
           <table className="rules__table">
@@ -57,7 +83,12 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
               <tr>
                 <th scope="col">Isti odgovor dalo je</th>
                 <th scope="col">Potez</th>
-                <th scope="col">Metri</th>
+                {SPEED_TIERS.map((tier) => (
+                  <th scope="col" key={tier.maxMs}>
+                    do {tier.maxMs / 1000} s
+                  </th>
+                ))}
+                <th scope="col">sporije</th>
               </tr>
             </thead>
             <tbody>
@@ -65,7 +96,10 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
                 <tr key={tier.meters}>
                   <td>{tierRange(index)}</td>
                   <td>{tier.label}</td>
-                  <td>{tier.meters} m</td>
+                  {SPEED_TIERS.map((speed) => (
+                    <td key={speed.maxMs}>{metersCell(metersFor(shareIn(index), speed.maxMs))}</td>
+                  ))}
+                  <td>{metersCell(metersFor(shareIn(index)))}</td>
                 </tr>
               ))}
             </tbody>
@@ -73,22 +107,30 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
         </div>
         <ul className="how">
           <li>
-            <span aria-hidden="true">⚡</span> Brzina množi metre:{" "}
-            {SPEED_TIERS.map((tier, i) => (
-              <span key={tier.maxMs}>
-                {i > 0 ? ", " : ""}
-                do {tier.maxMs / 1000} s ×{String(tier.factor).replace(".", ",")}
-              </span>
-            ))}
-            , sporije bez bonusa.
-          </li>
-          <li>
-            <span aria-hidden="true">✍️</span> Ime i prezime obrnutim redom ili samo prezime: igra pita „Misliš …?”
-            pa potvrdiš. Ako više odgovora ima isto prezime, napiši puno ime.
-          </li>
-          <li>
             <span aria-hidden="true">🥅</span> {GOAL_DISTANCE} m je gol i lopta se vraća na centar. Na poluvremenu se
             također vraća na centar.
+          </li>
+        </ul>
+      </details>
+
+      <details className="rules__item" open={open}>
+        <summary>Kako upisati odgovor</summary>
+        <ul className="how">
+          <li>
+            <span aria-hidden="true">🔤</span> Kvačice i velika slova nisu bitni, a sitni tipfeler na dužem imenu se
+            oprašta.
+          </li>
+          <li>
+            <span aria-hidden="true">✍️</span> Samo prezime ili ime i prezime obrnutim redom: igra pita „Misliš …?” pa
+            potvrdiš ili upišeš nešto drugo. Sat i dalje teče.
+          </li>
+          <li>
+            <span aria-hidden="true">👥</span> Ako više odgovora ima isto prezime, igra traži puno ime i prezime. Potez
+            se ne troši.
+          </li>
+          <li>
+            <span aria-hidden="true">🚩</span> Nije ti priznat točan odgovor? Nakon utakmice otvori kategoriju i klikni
+            „Siguran sam, prijavi odgovor”. Ako ga prihvatimo, utakmica se preračuna.
           </li>
         </ul>
       </details>
@@ -115,7 +157,7 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
         <ul className="how">
           <li>
             <span aria-hidden="true">🆚</span> Solo igraš protiv prosječnog igrača dana (medijan golova svih završenih
-            utakmica tog dana).
+            utakmica tog dana). Dok je malo igrača, to si većinom ti, pa je često remi.
           </li>
           <li>
             <span aria-hidden="true">⚖️</span> Odlučuje gol-razlika: veća je pobjeda (3 boda), jednaka remi (1), manja
@@ -126,6 +168,10 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
           </li>
           <li>
             <span aria-hidden="true">🔥</span> Niz broji dane zaredom u kojima si odigrao. Propusti dan i kreće od nule.
+          </li>
+          <li>
+            <span aria-hidden="true">👀</span> Nakon utakmice vidiš sve točne odgovore, koliko je igrača dalo koji i
+            koliko metara donosi.
           </li>
         </ul>
       </details>
@@ -146,6 +192,9 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
           </li>
           <li>
             <span aria-hidden="true">🤖</span> Kod neparnog broja igrača jedan igra protiv prosječnog igrača dana.
+          </li>
+          <li>
+            <span aria-hidden="true">⏳</span> Kad sezona krene, novi igrači čekaju sljedeću.
           </li>
         </ul>
       </details>
