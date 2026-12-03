@@ -26,7 +26,7 @@ export default async function InvitePage({ params }: Props) {
   if (!invite) notFound();
   if (invite.isMember) redirect(`/lige/${invite.leagueId}`);
 
-  const closed = invite.status !== "forming";
+  const running = invite.status !== "forming";
 
   return (
     <div className="stack">
@@ -38,14 +38,17 @@ export default async function InvitePage({ params }: Props) {
         <p className="muted">
           {invite.memberCount} igrača · osnivač {invite.ownerName}
         </p>
-        {closed ? (
-          <p style={{ marginBottom: 0 }}>
-            Sezona je već počela. Ulazak usred sezone nije moguć, pa pričekaj sljedeću.
-          </p>
-        ) : invite.full ? (
+        {invite.full ? (
           <p style={{ marginBottom: 0 }}>Liga je popunjena.</p>
         ) : (
-          <InviteJoinForm code={code} />
+          <>
+            {running ? (
+              <p className="muted small">
+                Liga je u tijeku. Ulaziš s 0 bodova, a od sutra se slaže novi raspored sa svima.
+              </p>
+            ) : null}
+            <InviteJoinForm code={code} />
+          </>
         )}
       </section>
       <p className="muted small">

@@ -23,12 +23,15 @@ Vlasnik projekta je senior software engineer. Komunikacija na hrvatskom, kod i k
 
 - Solo: svaki dan protiv „prosječnog igrača dana” (medijan zabijenih i primljenih golova
   završenih utakmica). Mjesečna osobna sezona, streak, usporedba s ostalima.
-- Lige: privatne, 2–20 igrača, ulazak kodom, dvokružni sustav, jedno kolo dnevno,
-  sezona 2 × (N − 1) dana. Kod neparnog broja jedan igrač igra protiv prosječnog igrača dana.
+- Lige: privatne, 2–20 igrača, ulazak kodom, jedno kolo dnevno. Liga traje zauvijek u sezonama od
+  30 dana (`SEASON_DAYS`): unutar sezone dvokružni ciklusi se vrte u krug, na kraju sezone prvi u
+  tablici je prvak (`league_seasons`, tablica prvaka), a bodovi se resetiraju. Raspored i prvaci se
+  upisuju lijeno, pri otvaranju lige, s nadoknadom propuštenih dana. Kod neparnog broja jedan igrač igra protiv prosječnog igrača dana.
 - Dvoboj odlučuje gol-razlika; jednaka gol-razlika je remi. Bodovi 3/1/0.
 - Odsutnost: postavka lige. Strogo = poraz s gol-razlikom −3, blago = poraz bez gol-razlike.
 - Rezultat dvoboja vidi se tek kad oba igrača odigraju.
-- Ulazak usred sezone nije dopušten; čeka se sljedeća sezona.
+- Ulazak u ligu dopušten je bilo kada. Novi igrač kreće s 0 bodova; kola do danas ostaju, a ostatak
+  tekuće sezone se od sutra slaže iznova za sve članove (SQL `reschedule_league`).
 - Kasnije (nije u MVP-u): javne lige s ulaskom i ispadanjem, opcija preuzimanja mjesta igrača.
 - Samo nogomet. Drugi sportovi nisu u planu.
 
@@ -82,7 +85,6 @@ Vlasnik projekta igra igru i ne smije unaprijed znati setove ni točne odgovore.
 ## Poznata ograničenja (kandidati za sljedeće korake)
 
 - Tablica lige računa se pri svakom otvaranju; premjestiti u noćni posao (pg_cron).
-- Status lige ne prelazi automatski u `finished`.
 - Nema promjene imena ni brisanja računa.
 - Admin sučelje postoji samo za prijave; setovi se uvoze skriptom.
 - Javne lige nisu implementirane.

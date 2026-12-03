@@ -185,7 +185,11 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
         <ul className="how">
           <li>
             <span aria-hidden="true">🏟️</span> Privatne, {LEAGUE_MIN_PLAYERS}–{LEAGUE_MAX_PLAYERS} igrača, ulazak kodom
-            ili linkom. Dvokružno, jedno kolo dnevno.
+            ili linkom. Jedno kolo dnevno, dvokružno u krug.
+          </li>
+          <li>
+            <span aria-hidden="true">🏆</span> Sezona traje 30 dana. Na kraju je prvak onaj tko je prvi u tablici, upisuje se
+            u tablicu prvaka, a nova sezona kreće od nule.
           </li>
           <li>
             <span aria-hidden="true">⚽</span> Igraš običnu dnevnu utakmicu, a dvoboj odlučuje gol-razlika. Bodovi
@@ -198,7 +202,8 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
             <span aria-hidden="true">🤖</span> Kod neparnog broja igrača jedan igra protiv prosječnog igrača dana.
           </li>
           <li>
-            <span aria-hidden="true">⏳</span> Kad sezona krene, novi igrači čekaju sljedeću.
+            <span aria-hidden="true">➕</span> U ligu možeš ući bilo kada. Kreneš s 0 bodova, odigrana kola ostaju, a
+            od sutra se slaže novi raspored sa svima do kraja sezone.
           </li>
         </ul>
       </details>

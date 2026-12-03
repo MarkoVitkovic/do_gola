@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doubleRoundRobin, seasonLength } from "../lib/league/schedule";
+import { doubleRoundRobin, planDays, seasonLength, seasonWindow } from "../lib/league/schedule";
 import { buildStandings, scoreFixture } from "../lib/league/standings";
 import { smoothedShare } from "../lib/game/rarity";
 
@@ -86,5 +86,42 @@ describe("smoothedShare", () => {
   it("uses the prior for the first player and converges to real data", () => {
     expect(smoothedShare({ sameCount: 0, totalCount: 0, priorShare: 0.3 })).toBeCloseTo(0.3);
     expect(smoothedShare({ sameCount: 500, totalCount: 10_000, priorShare: 0.3 })).toBeCloseTo(0.0511, 3);
+  });
+});
+
+describe("seasonWindow", () => {
+  it("splits the league into 30-day seasons from its first day", () => {
+    expect(seasonWindow("2027-01-01", "2027-01-01")).toEqual({ number: 1, start: "2027-01-01", end: "2027-01-30" });
+    expect(seasonWindow("2027-01-01", "2027-01-30").number).toBe(1);
+    expect(seasonWindow("2027-01-01", "2027-01-31")).toEqual({ number: 2, start: "2027-01-31", end: "2027-03-01" });
+  });
+
+  it("rejects days before the league started", () => {
+    expect(() => seasonWindow("2027-01-10", "2027-01-09")).toThrow();
+  });
+});
+
+describe("planDays", () => {
+  it("fills every day of a season with back-to-back cycles", () => {
+    const fixtures = planDays(["a", "b", "c"], "2027-01-01", "2027-01-30", "2027-01-01");
+    const days = new Set(fixtures.map((f) => f.day));
+    expect(days.size).toBe(30);
+    // 3 players -> 4 slots -> 2 pairings a day, one of them against the day's average player.
+    expect(fixtures).toHaveLength(60);
+    expect(fixtures[0]).toMatchObject({ day: "2027-01-01", round: 1 });
+    expect(fixtures.at(-1)).toMatchObject({ day: "2027-01-30", round: 30 });
+  });
+
+  it("numbers rounds by day within the season when starting mid-season", () => {
+    const fixtures = planDays(["a", "b", "new"], "2027-01-11", "2027-01-30", "2027-01-01");
+    expect(fixtures[0]?.round).toBe(11);
+    const count = (id: string) => fixtures.filter((f) => f.home_id === id || f.away_id === id).length;
+    expect(count("new")).toBe(count("a"));
+  });
+
+  it("starts a new cycle when the previous one runs out", () => {
+    const fixtures = planDays(["a", "b"], "2027-01-01", "2027-01-05", "2027-01-01");
+    // Two players play each other every day, alternating home and away.
+    expect(fixtures.map((f) => f.home_id)).toEqual(["a", "b", "a", "b", "a"]);
   });
 });

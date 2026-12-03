@@ -53,3 +53,66 @@ export function doubleRoundRobin(players: readonly string[]): Pairing[][] {
 
   return [...firstLeg, ...secondLeg];
 }
+
+/** A league season: a fixed number of days, one round per day. */
+export const SEASON_DAYS = 30;
+
+const DAY_MS = 86_400_000;
+
+function isoAddDays(day: string, delta: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + delta);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Whole days from `from` to `to` (ISO dates); negative if `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+}
+
+export interface SeasonWindow {
+  readonly number: number;
+  readonly start: string;
+  readonly end: string;
+}
+
+/** The season containing `day`, counting 30-day seasons from the league's first day. */
+export function seasonWindow(anchor: string, day: string): SeasonWindow {
+  const offset = daysBetween(anchor, day);
+  if (offset < 0) throw new Error("Day is before the league started");
+  const index = Math.floor(offset / SEASON_DAYS);
+  const start = isoAddDays(anchor, index * SEASON_DAYS);
+  return { number: index + 1, start, end: isoAddDays(start, SEASON_DAYS - 1) };
+}
+
+export interface PlannedFixture {
+  readonly day: string;
+  readonly round: number;
+  readonly home_id: string;
+  readonly away_id: string | null;
+}
+
+/**
+ * Fixtures for every day from `from` to `to` (inclusive, all inside one season): double
+ * round-robin cycles back to back, cut off at `to`. `order` shuffles each new cycle.
+ * Rounds are numbered by day within the season, so round 1 is the season's first day.
+ */
+export function planDays(
+  players: readonly string[],
+  from: string,
+  to: string,
+  seasonStart: string,
+  order: (players: readonly string[]) => string[] = (p) => [...p],
+): PlannedFixture[] {
+  const days = daysBetween(from, to) + 1;
+  const fixtures: PlannedFixture[] = [];
+  let cycle: Pairing[][] = [];
+  for (let i = 0; i < days; i += 1) {
+    if (cycle.length === 0) cycle = doubleRoundRobin(order(players));
+    const pairings = cycle.shift() ?? [];
+    const day = isoAddDays(from, i);
+    const round = daysBetween(seasonStart, day) + 1;
+    for (const p of pairings) fixtures.push({ day, round, home_id: p.home, away_id: p.away });
+  }
+  return fixtures;
+}

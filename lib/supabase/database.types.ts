@@ -112,6 +112,16 @@ export type AnswerReportRow = {
   created_at: string;
 };
 
+export type LeagueSeasonRow = {
+  league_id: string;
+  number: number;
+  start_day: string;
+  end_day: string;
+  champion_id: string | null;
+  champion_points: number | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -123,6 +133,7 @@ export type Database = {
       leagues: Table<LeagueRow, "name" | "code" | "owner_id">;
       league_members: Table<LeagueMemberRow, "league_id" | "user_id">;
       fixtures: Table<FixtureRow, "league_id" | "day" | "round" | "home_id">;
+      league_seasons: Table<LeagueSeasonRow, "league_id" | "number" | "start_day" | "end_day">;
       answer_reports: Table<
         AnswerReportRow,
         "user_id" | "match_id" | "category_id" | "slot" | "raw_answer" | "normalized"
@@ -168,6 +179,15 @@ export type Database = {
           p_drop_slots: number[];
           p_goals_for: number;
           p_goals_against: number;
+        };
+        Returns: undefined;
+      };
+      reschedule_league: {
+        Args: {
+          p_league_id: string;
+          p_from: string;
+          p_fixtures: { day: string; round: number; home_id: string; away_id: string | null }[];
+          p_season_end: string;
         };
         Returns: undefined;
       };

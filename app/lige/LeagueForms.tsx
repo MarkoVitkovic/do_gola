@@ -64,7 +64,7 @@ export function StartSeasonForm({ leagueId }: { readonly leagueId: string }) {
     <form action={action}>
       <input type="hidden" name="leagueId" value={leagueId} />
       <button type="submit" className="button" disabled={pending}>
-        Pokreni sezonu od sutra
+        Pokreni ligu od sutra
       </button>
       {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}
     </form>

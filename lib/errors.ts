@@ -35,6 +35,26 @@ export function ensureMaybe<R extends DbResult>(result: R, context: string): Non
   return (result.data ?? null) as NonNullable<R["data"]> | null;
 }
 
+const PAGE_SIZE = 1000;
+
+/**
+ * Reads every row of a query that may exceed PostgREST's row cap (1000 by default), which would
+ * otherwise truncate results silently. `page` must apply a stable order and the given range.
+ */
+export async function fetchAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ readonly data: T[] | null; readonly error: DbError | null }>,
+  context: string,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const result = await page(from, from + PAGE_SIZE - 1);
+    if (result.error) fail(context, result.error);
+    const data = result.data ?? [];
+    rows.push(...data);
+    if (data.length < PAGE_SIZE) return rows;
+  }
+}
+
 /** For writes that return no rows. */
 export function ensureOk(result: { readonly error: DbError | null }, context: string): void {
   if (result.error) fail(context, result.error);

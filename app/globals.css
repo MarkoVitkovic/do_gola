@@ -2185,3 +2185,25 @@ div.clarify {
     animation: none;
   }
 }
+
+/* Champions ---------------------------------------------------------------- */
+
+.champions td:first-child,
+.champions th:first-child {
+  text-align: left;
+}
+
+.champions td:nth-child(2) {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.champions td:last-child {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.champions tr.is-me td {
+  background: rgba(246, 195, 59, 0.08);
+}

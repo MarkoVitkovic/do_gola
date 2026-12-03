@@ -1,11 +1,19 @@
 import "server-only";
 import { addDays, gameDay } from "../day";
-import { AppError, ensure, ensureMaybe, ensureOk } from "../errors";
+import { AppError, ensure, ensureMaybe, ensureOk, fetchAll } from "../errors";
 import { finishWithTimeouts, type Half, type MatchState } from "../game/engine";
 import { compareScores, type Result, type Score } from "../game/result";
 import { type AdminClient, supabaseAdmin } from "../supabase/admin";
-import type { AbsenceRuleEnum, LeagueRow, MatchRow } from "../supabase/database.types";
-import { doubleRoundRobin, LEAGUE_MAX_PLAYERS, LEAGUE_MIN_PLAYERS, seasonLength } from "./schedule";
+import type { AbsenceRuleEnum, FixtureRow, LeagueRow, MatchRow } from "../supabase/database.types";
+import {
+  LEAGUE_MAX_PLAYERS,
+  LEAGUE_MIN_PLAYERS,
+  type PlannedFixture,
+  planDays,
+  SEASON_DAYS,
+  type SeasonWindow,
+  seasonWindow,
+} from "./schedule";
 import {
   type Awards,
   computeAwards,
@@ -80,6 +88,9 @@ export interface LeagueDetail {
   readonly teamDay: TeamDay;
   readonly round: number | null;
   readonly totalRounds: number | null;
+  /** The season being played today; null before the league's first day. */
+  readonly season: SeasonWindow | null;
+  readonly champions: readonly ChampionRow[];
 }
 
 function generateCode(): string {
@@ -163,45 +174,70 @@ export async function joinLeague(userId: string, rawCode: string): Promise<strin
 
   const members = await memberIds(db, league.id);
   if (members.includes(userId)) return league.id;
-  if (league.status !== "forming") {
-    throw new AppError("closed", "Sezona je već počela. Pridružit ćeš se kad krene sljedeća.");
-  }
   if (members.length >= LEAGUE_MAX_PLAYERS) throw new AppError("full", "Liga je popunjena.");
 
   ensureOk(await db.from("league_members").insert({ league_id: league.id, user_id: userId }), "join league");
+  if (league.status === "forming") return league.id;
+
+  // Joining a running league: keep everything up to today, and reschedule the rest of the
+  // current season from tomorrow with everyone in it. The newcomer starts on 0 points.
+  try {
+    const current = await extendSchedule(db, league, members);
+    await rescheduleFromTomorrow(db, current, [...members, userId]);
+  } catch (error) {
+    await db.from("league_members").delete().eq("league_id", league.id).eq("user_id", userId);
+    throw error;
+  }
   return league.id;
+}
+
+async function rescheduleFromTomorrow(db: AdminClient, league: LeagueRow, players: readonly string[]): Promise<void> {
+  if (!league.season_start || !league.season_end) return;
+  const tomorrow = addDays(gameDay(), 1);
+  const season = seasonWindow(league.season_start, tomorrow);
+  const fixtures = planDays(players, tomorrow, season.end, season.start, shuffle);
+  ensureOk(
+    await db.rpc("reschedule_league", {
+      p_league_id: league.id,
+      p_from: tomorrow,
+      p_fixtures: fixtures,
+      p_season_end: season.end > league.season_end ? season.end : league.season_end,
+    }),
+    "reschedule league",
+  );
 }
 
 export async function startSeason(userId: string, leagueId: string): Promise<void> {
   const db = supabaseAdmin();
   const league = ensure(await db.from("leagues").select("*").eq("id", leagueId).single(), "load league");
-  if (league.owner_id !== userId) throw new AppError("forbidden", "Sezonu može pokrenuti samo vlasnik lige.");
-  if (league.status !== "forming") throw new AppError("started", "Sezona je već pokrenuta.");
+  if (league.owner_id !== userId) throw new AppError("forbidden", "Ligu može pokrenuti samo osnivač.");
+  if (league.status !== "forming") throw new AppError("started", "Liga je već pokrenuta.");
 
   const players = await memberIds(db, leagueId);
   if (players.length < LEAGUE_MIN_PLAYERS) {
-    throw new AppError("too_few", `Za početak sezone treba barem ${LEAGUE_MIN_PLAYERS} igrača.`);
+    throw new AppError("too_few", `Za početak treba barem ${LEAGUE_MIN_PLAYERS} igrača.`);
   }
 
-  const rounds = doubleRoundRobin(shuffle(players));
+  // The first season starts tomorrow; later seasons are appended by extendSchedule.
   const start = addDays(gameDay(), 1);
-  const end = addDays(start, seasonLength(players.length) - 1);
+  const season = seasonWindow(start, start);
 
   // Claim the league first so two parallel clicks can't create two schedules.
   const claimed = ensure(
     await db
       .from("leagues")
-      .update({ status: "active", season_start: start, season_end: end })
+      .update({ status: "active", season_start: start, season_end: season.end })
       .eq("id", leagueId)
       .eq("status", "forming")
       .select("id"),
-    "start season",
+    "start league",
   );
-  if (claimed.length === 0) throw new AppError("started", "Sezona je već pokrenuta.");
+  if (claimed.length === 0) throw new AppError("started", "Liga je već pokrenuta.");
 
-  const fixtures = rounds.flatMap((pairings, index) =>
-    pairings.map((p) => ({ league_id: leagueId, day: addDays(start, index), round: index + 1, home_id: p.home, away_id: p.away })),
-  );
+  const fixtures = planDays(players, season.start, season.end, season.start, shuffle).map((f) => ({
+    league_id: leagueId,
+    ...f,
+  }));
   const { error } = await db.from("fixtures").insert(fixtures);
   if (error) {
     await db.from("leagues").update({ status: "forming", season_start: null, season_end: null }).eq("id", leagueId);
@@ -212,24 +248,61 @@ export async function startSeason(userId: string, leagueId: string): Promise<voi
 /** How far back streaks are counted. */
 const STREAK_LOOKBACK_DAYS = 400;
 
+/**
+ * Leagues run forever in 30-day seasons: whole seasons are appended once the schedule runs
+ * out. Runs lazily when a league is viewed and also backfills days nobody opened it, so
+ * absences on those days still count. Always covers tomorrow.
+ */
+async function extendSchedule(db: AdminClient, league: LeagueRow, players: readonly string[]): Promise<LeagueRow> {
+  if (league.status !== "active" || !league.season_start || !league.season_end) return league;
+  if (players.length < LEAGUE_MIN_PLAYERS) return league;
+  const horizon = addDays(gameDay(), 1);
+  if (league.season_end >= horizon) return league;
+
+  const from = addDays(league.season_end, 1);
+  const fixtures: PlannedFixture[] = [];
+  let end = league.season_end;
+  while (end < horizon) {
+    const season = seasonWindow(league.season_start, addDays(end, 1));
+    fixtures.push(...planDays(players, season.start, season.end, season.start, shuffle));
+    end = season.end;
+  }
+
+  // Concurrent viewers may both extend; the function replaces everything from `from`, so the
+  // last writer wins and the schedule stays consistent.
+  ensureOk(
+    await db.rpc("reschedule_league", { p_league_id: league.id, p_from: from, p_fixtures: fixtures, p_season_end: end }),
+    "extend schedule",
+  );
+  return { ...league, season_end: end };
+}
+
 export async function getLeagueDetail(userId: string, leagueId: string): Promise<LeagueDetail | null> {
   const db = supabaseAdmin();
-  const league = ensureMaybe(await db.from("leagues").select("*").eq("id", leagueId).maybeSingle(), "load league");
-  if (!league) return null;
+  const loaded = ensureMaybe(await db.from("leagues").select("*").eq("id", leagueId).maybeSingle(), "load league");
+  if (!loaded) return null;
 
   const ids = await memberIds(db, leagueId);
   if (!ids.includes(userId)) return null;
 
+  const league = await extendSchedule(db, loaded, ids);
   const today = gameDay();
   const [profileRows, recentRows] = await Promise.all([
     db.from("profiles").select("id, display_name").in("id", ids),
-    db
-      .from("matches")
-      .select("id, user_id, day")
-      .in("user_id", ids)
-      .eq("status", "finished")
-      .gte("day", addDays(today, -STREAK_LOOKBACK_DAYS))
-      .lte("day", today),
+    // Up to 20 players x 400 days: well past the row cap.
+    fetchAll(
+      (from, to) =>
+        db
+          .from("matches")
+          .select("id, user_id, day")
+          .in("user_id", ids)
+          .eq("status", "finished")
+          .gte("day", addDays(today, -STREAK_LOOKBACK_DAYS))
+          .lte("day", today)
+          .order("id")
+          .range(from, to),
+      "load recent matches",
+    ),
   ]);
   const members = ensure(profileRows, "load profiles")
     .map((p) => ({ id: p.id, name: p.display_name }))
@@ -237,7 +310,7 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
   const nameOf = (id: string | null): string =>
     id === null ? "Prosječni igrač dana" : (members.find((m) => m.id === id)?.name ?? "Bivši igrač");
 
-  const recent = ensure(recentRows, "load recent matches");
+  const recent = recentRows;
   const daysBy = new Map<string, Set<string>>();
   for (const m of recent) daysBy.set(m.user_id, (daysBy.get(m.user_id) ?? new Set<string>()).add(m.day));
   const finishedTodayIds = new Set(recent.filter((m) => m.day === today).map((m) => m.user_id));
@@ -280,7 +353,9 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
     teamDay,
   };
 
-  if (!league.season_start || !league.season_end) {
+  const champions = await loadChampions(db, league, members, nameOf);
+
+  if (!league.season_start || !league.season_end || today < league.season_start) {
     const standings = buildStandings(members, [], league.absence_rule);
     return {
       ...base,
@@ -289,36 +364,15 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
       today: [],
       round: null,
       totalRounds: null,
+      season: null,
+      champions,
     };
   }
 
-  const lastDay = today < league.season_end ? today : league.season_end;
-
-  const [fixtureRows, matchRows, benchRows] = await Promise.all([
-    db.from("fixtures").select("*").eq("league_id", leagueId).lte("day", lastDay),
-    db.from("matches").select("*").in("user_id", ids).gte("day", league.season_start).lte("day", lastDay),
-    db.rpc("day_benchmarks", { p_from: league.season_start, p_to: lastDay }),
-  ]);
-  const fixtures = ensure(fixtureRows, "load fixtures");
-  const matches = ensure(matchRows, "load matches");
-  const benchmarks = new Map(
-    ensure(benchRows, "load benchmarks").map((b) => [b.day, { goalsFor: b.goals_for, goalsAgainst: b.goals_against }]),
-  );
-  const matchBy = new Map(matches.map((m) => [`${m.user_id}|${m.day}`, m]));
-
-  const completed: DatedFixture[] = fixtures
-    .filter((f) => f.day < today)
-    .map((f) => {
-      const home = matchBy.get(`${f.home_id}|${f.day}`);
-      const away = f.away_id ? matchBy.get(`${f.away_id}|${f.day}`) : undefined;
-      return {
-        day: f.day,
-        homeId: f.home_id,
-        awayId: f.away_id,
-        home: home ? scoreOf(home) : null,
-        away: f.away_id === null ? (benchmarks.get(f.day) ?? { goalsFor: 0, goalsAgainst: 0 }) : away ? scoreOf(away) : null,
-      };
-    });
+  // Only the current season counts: points reset every 30 days.
+  const season = seasonWindow(league.season_start, today);
+  const { fixtures, matchBy, benchmarks } = await loadWindow(db, leagueId, ids, season.start, today);
+  const completed = completedFixtures(fixtures, matchBy, benchmarks, today);
 
   const finishedToday = (id: string): Score | null => {
     const row = matchBy.get(`${id}|${today}`);
@@ -360,8 +414,128 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
     table: decorate(standings, movement, recentForm(completed, league.absence_rule)),
     today: todayFixtures,
     round: fixtures.find((f) => f.day === today)?.round ?? null,
-    totalRounds: seasonLength(ids.length),
+    totalRounds: SEASON_DAYS,
+    season,
+    champions,
   };
+}
+
+interface WindowData {
+  readonly fixtures: FixtureRow[];
+  readonly matchBy: ReadonlyMap<string, MatchRow>;
+  readonly benchmarks: ReadonlyMap<string, Score>;
+}
+
+/** Fixtures, matches and daily benchmarks for days `from`..`to`. */
+async function loadWindow(
+  db: AdminClient,
+  leagueId: string,
+  ids: readonly string[],
+  from: string,
+  to: string,
+): Promise<WindowData> {
+  // A season is small (at most 30 days x 10 fixtures, 20 players), but page past the row cap anyway.
+  const [fixtures, matches, benchRows] = await Promise.all([
+    fetchAll(
+      (lo, hi) =>
+        db.from("fixtures").select("*").eq("league_id", leagueId).gte("day", from).lte("day", to).order("id").range(lo, hi),
+      "load fixtures",
+    ),
+    fetchAll(
+      (lo, hi) =>
+        db.from("matches").select("*").in("user_id", ids).gte("day", from).lte("day", to).order("id").range(lo, hi),
+      "load matches",
+    ),
+    fetchAll((lo, hi) => db.rpc("day_benchmarks", { p_from: from, p_to: to }).order("day").range(lo, hi), "load benchmarks"),
+  ]);
+  return {
+    fixtures,
+    matchBy: new Map(matches.map((m) => [`${m.user_id}|${m.day}`, m])),
+    benchmarks: new Map(benchRows.map((b) => [b.day, { goalsFor: b.goals_for, goalsAgainst: b.goals_against }])),
+  };
+}
+
+/** Fixtures of days before `today`, with each side's score (null = did not play). */
+function completedFixtures(
+  fixtures: readonly FixtureRow[],
+  matchBy: ReadonlyMap<string, MatchRow>,
+  benchmarks: ReadonlyMap<string, Score>,
+  today: string,
+): DatedFixture[] {
+  return fixtures
+    .filter((f) => f.day < today)
+    .map((f) => {
+      const home = matchBy.get(`${f.home_id}|${f.day}`);
+      const away = f.away_id ? matchBy.get(`${f.away_id}|${f.day}`) : undefined;
+      return {
+        day: f.day,
+        homeId: f.home_id,
+        awayId: f.away_id,
+        home: home ? scoreOf(home) : null,
+        away: f.away_id === null ? (benchmarks.get(f.day) ?? { goalsFor: 0, goalsAgainst: 0 }) : away ? scoreOf(away) : null,
+      };
+    });
+}
+
+export interface ChampionRow {
+  readonly playerId: string;
+  readonly name: string;
+  readonly titles: number;
+  readonly seasons: readonly number[];
+}
+
+/**
+ * Records the champion of every finished season that is not recorded yet (lazily, on view),
+ * then returns the honours table: most titles first.
+ */
+async function loadChampions(
+  db: AdminClient,
+  league: LeagueRow,
+  members: readonly { readonly id: string; readonly name: string }[],
+  nameOf: (id: string | null) => string,
+): Promise<ChampionRow[]> {
+  const recorded = ensure(
+    await db.from("league_seasons").select("number, champion_id").eq("league_id", league.id).order("number"),
+    "load seasons",
+  );
+
+  const today = gameDay();
+  if (league.season_start && today >= league.season_start) {
+    const current = seasonWindow(league.season_start, today).number;
+    const known = new Set(recorded.map((r) => r.number));
+    const ids = members.map((m) => m.id);
+    for (let number = 1; number < current; number += 1) {
+      if (known.has(number)) continue;
+      const season: SeasonWindow = seasonWindow(league.season_start, addDays(league.season_start, (number - 1) * SEASON_DAYS));
+      const data = await loadWindow(db, league.id, ids, season.start, season.end);
+      const completed = completedFixtures(data.fixtures, data.matchBy, data.benchmarks, addDays(season.end, 1));
+      const top = buildStandings(members, completed, league.absence_rule)[0];
+      const champion = top && top.played > 0 ? top : null;
+      ensureOk(
+        await db.from("league_seasons").upsert(
+          {
+            league_id: league.id,
+            number,
+            start_day: season.start,
+            end_day: season.end,
+            champion_id: champion?.playerId ?? null,
+            champion_points: champion?.points ?? null,
+          },
+          { onConflict: "league_id,number", ignoreDuplicates: true },
+        ),
+        "record champion",
+      );
+      recorded.push({ number, champion_id: champion?.playerId ?? null });
+    }
+  }
+
+  const byPlayer = new Map<string, number[]>();
+  for (const r of recorded) {
+    if (r.champion_id) byPlayer.set(r.champion_id, [...(byPlayer.get(r.champion_id) ?? []), r.number]);
+  }
+  return [...byPlayer.entries()]
+    .map(([playerId, seasons]) => ({ playerId, name: nameOf(playerId), titles: seasons.length, seasons }))
+    .sort((a, b) => b.titles - a.titles || Math.max(...b.seasons) - Math.max(...a.seasons));
 }
 
 async function loadTeamDay(

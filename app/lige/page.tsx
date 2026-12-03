@@ -55,7 +55,8 @@ export default async function LeaguesPage() {
                 <span aria-hidden="true">👀</span> Kad odigraš, vidiš što su ostali odgovorili i nagrade dana.
               </li>
               <li>
-                <span aria-hidden="true">⏳</span> Kad sezona krene, novi igrači čekaju sljedeću.
+                <span aria-hidden="true">➕</span> Uđi kad hoćeš: novi igrač kreće s 0 bodova, a od sutra se slaže novi
+                raspored sa svima.
               </li>
             </ul>
           </section>
@@ -83,7 +84,7 @@ function LeagueCardLink({ league }: { readonly league: LeagueCard }) {
       </span>
       <span className="league-card__side">
         {forming ? (
-          <span className="muted small">prije sezone</span>
+          <span className="muted small">prije početka</span>
         ) : (
           <>
             <strong>{league.points}</strong> <span className="muted small">bod</span>
