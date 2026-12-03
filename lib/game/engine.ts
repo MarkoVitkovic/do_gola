@@ -23,7 +23,8 @@ export interface MatchState {
 }
 
 export type AnswerVerdict =
-  | { readonly kind: "correct"; readonly share: number }
+  /** responseMs: time from serving the category to the answer; omitted means no speed bonus. */
+  | { readonly kind: "correct"; readonly share: number; readonly responseMs?: number }
   | { readonly kind: "wrong" }
   | { readonly kind: "timeout" };
 
@@ -48,6 +49,27 @@ export const METER_TIERS: readonly MeterTier[] = [
   // The rarest answers go straight in: a lone run from the halfway line.
   { minShare: 0, meters: 50, label: "Solo prodor" },
 ];
+
+export interface SpeedTier {
+  readonly maxMs: number;
+  readonly factor: number;
+}
+
+/** Faster correct answers carry the ball further. Ordered fastest first; slower answers get no bonus. */
+export const SPEED_TIERS: readonly SpeedTier[] = [
+  { maxMs: 5_000, factor: 1.2 },
+  { maxMs: 10_000, factor: 1.1 },
+];
+
+export function speedFactor(responseMs: number | undefined): number {
+  if (responseMs === undefined || !Number.isFinite(responseMs)) return 1;
+  return SPEED_TIERS.find((tier) => responseMs <= tier.maxMs)?.factor ?? 1;
+}
+
+/** Metres for a correct answer: rarity tier scaled by speed. */
+export function metersFor(share: number, responseMs?: number): number {
+  return Math.round(tierForShare(share).meters * speedFactor(responseMs));
+}
 
 export function initialState(): MatchState {
   return { half: 1, slot: 1, ball: 0, phase: "attack", goalsFor: 0, goalsAgainst: 0, finished: false };
@@ -79,7 +101,7 @@ export function applyAnswer(state: MatchState, verdict: AnswerVerdict): MoveResu
     phase = "attack";
     ball = 0;
   } else if (verdict.kind === "correct") {
-    meters = tierForShare(verdict.share).meters;
+    meters = metersFor(verdict.share, verdict.responseMs);
     ball += meters;
     if (ball >= GOAL_DISTANCE) {
       outcome = "goal";

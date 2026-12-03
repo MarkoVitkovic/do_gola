@@ -1,4 +1,4 @@
-import { ANSWER_WINDOW_MS, GOAL_DISTANCE, METER_TIERS } from "@/lib/game/engine";
+import { ANSWER_WINDOW_MS, GOAL_DISTANCE, METER_TIERS, SPEED_TIERS } from "@/lib/game/engine";
 import { LEAGUE_MAX_PLAYERS, LEAGUE_MIN_PLAYERS } from "@/lib/league/schedule";
 
 const SECONDS = ANSWER_WINDOW_MS / 1000;
@@ -72,6 +72,20 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
           </table>
         </div>
         <ul className="how">
+          <li>
+            <span aria-hidden="true">⚡</span> Brzina množi metre:{" "}
+            {SPEED_TIERS.map((tier, i) => (
+              <span key={tier.maxMs}>
+                {i > 0 ? ", " : ""}
+                do {tier.maxMs / 1000} s ×{String(tier.factor).replace(".", ",")}
+              </span>
+            ))}
+            , sporije bez bonusa.
+          </li>
+          <li>
+            <span aria-hidden="true">✍️</span> Ime i prezime obrnutim redom ili samo prezime: igra pita „Misliš …?”
+            pa potvrdiš. Ako više odgovora ima isto prezime, napiši puno ime.
+          </li>
           <li>
             <span aria-hidden="true">🥅</span> {GOAL_DISTANCE} m je gol i lopta se vraća na centar. Na poluvremenu se
             također vraća na centar.

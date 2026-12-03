@@ -5,6 +5,8 @@ export interface StoredMove {
   readonly rawAnswer: string | null;
   readonly answerId: string | null;
   readonly share: number | null;
+  /** Kept so a rescore preserves the speed bonus; null for unanswered moves. */
+  readonly responseMs: number | null;
 }
 
 /** A move that was judged wrong and is now accepted. */
@@ -29,8 +31,9 @@ export interface Rescore {
 }
 
 function verdictFor(move: StoredMove, override: Override | undefined): AnswerVerdict {
-  if (override) return { kind: "correct", share: override.share };
-  if (move.answerId !== null) return { kind: "correct", share: move.share ?? 1 };
+  const responseMs = move.responseMs ?? undefined;
+  if (override) return { kind: "correct", share: override.share, responseMs };
+  if (move.answerId !== null) return { kind: "correct", share: move.share ?? 1, responseMs };
   return move.rawAnswer === null ? { kind: "timeout" } : { kind: "wrong" };
 }
 

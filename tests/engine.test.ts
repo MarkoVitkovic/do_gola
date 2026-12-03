@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAnswer, finishWithTimeouts, initialState, type AnswerVerdict, type MatchState, tierForShare } from "../lib/game/engine";
+import { applyAnswer, finishWithTimeouts, initialState, metersFor, type AnswerVerdict, type MatchState, tierForShare } from "../lib/game/engine";
 
 const rare: AnswerVerdict = { kind: "correct", share: 0.001 }; // 50 m
 const common: AnswerVerdict = { kind: "correct", share: 0.5 }; // 10 m
@@ -99,5 +99,21 @@ describe("finishWithTimeouts", () => {
     expect(state.finished).toBe(true);
     expect(state.goalsFor).toBe(0);
     expect(state.goalsAgainst).toBe(4);
+  });
+});
+
+describe("speed bonus", () => {
+  it("scales metres by answer speed", () => {
+    expect(metersFor(0.5, 3_000)).toBe(12);
+    expect(metersFor(0.5, 5_000)).toBe(12);
+    expect(metersFor(0.05, 7_000)).toBe(31);
+    expect(metersFor(0.05, 15_000)).toBe(28);
+    expect(metersFor(0.05)).toBe(28);
+  });
+
+  it("four fast common answers still fall short of a goal", () => {
+    const fastCommon: AnswerVerdict = { kind: "correct", share: 0.5, responseMs: 2_000 };
+    const { state } = play([fastCommon, fastCommon, fastCommon, fastCommon]);
+    expect(state.goalsFor).toBe(0);
   });
 });

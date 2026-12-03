@@ -153,6 +153,7 @@ async function judgeAnswer(
   db: AdminClient,
   categoryId: string,
   rawAnswer: string,
+  responseMs: number,
 ): Promise<Judged | Ambiguous | NeedsConfirm> {
   const candidates = ensure(
     await db.from("category_answers").select("id, label, keys, prior_share").eq("category_id", categoryId),
@@ -177,7 +178,7 @@ async function judgeAnswer(
   const priorShare = candidate?.prior_share ?? 1 / candidates.length;
   const share = smoothedShare({ sameCount: same.count ?? 0, totalCount: total.count ?? 0, priorShare });
 
-  return { verdict: { kind: "correct", share }, answerId, share, label: candidate?.label ?? null };
+  return { verdict: { kind: "correct", share, responseMs }, answerId, share, label: candidate?.label ?? null };
 }
 
 /** Resolves expired moves as timeouts until a live category (or the final whistle) is reached. */
@@ -339,10 +340,13 @@ export async function submitAnswer(userId: string, slot: number, rawAnswer: stri
   );
 
   const trimmed = rawAnswer.trim();
+  const now = Date.now();
+  // Measured on the server from when the category was served, like the deadline itself.
+  const responseMs = now - Date.parse(move.served_at);
   const judgement: Judged | Ambiguous | NeedsConfirm =
-    isExpired(move, Date.now()) || trimmed.length === 0
+    isExpired(move, now) || trimmed.length === 0
       ? { verdict: { kind: "timeout" }, answerId: null, share: null, label: null }
-      : await judgeAnswer(db, move.category_id, trimmed);
+      : await judgeAnswer(db, move.category_id, trimmed, responseMs);
 
   // Nothing is recorded: the move stays open and the server clock keeps the deadline honest.
   if ("ambiguous" in judgement) return { move: null, state: toState(match), ambiguous: true };

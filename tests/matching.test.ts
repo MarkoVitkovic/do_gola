@@ -79,3 +79,18 @@ describe("resolveAnswer", () => {
     expect(resolveAnswer("Nepostojeći", candidates)).toEqual({ kind: "none" });
   });
 });
+
+describe("resolveAnswer word order", () => {
+  it("asks to confirm a reversed full name", () => {
+    expect(resolveAnswer("Modrić Luka", candidates)).toEqual({ kind: "match", id: "modric", partial: true });
+    expect(resolveAnswer("Kovač Niko", candidates)).toEqual({ kind: "match", id: "kovac-niko", partial: true });
+  });
+
+  it("tolerates a typo in a reversed full name", () => {
+    expect(resolveAnswer("Sukker Davor", candidates)).toEqual({ kind: "match", id: "suker", partial: true });
+  });
+
+  it("keeps the exact full name a direct match", () => {
+    expect(resolveAnswer("Davor Šuker", candidates)).toEqual({ kind: "match", id: "suker", partial: false });
+  });
+});

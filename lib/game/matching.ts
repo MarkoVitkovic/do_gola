@@ -25,6 +25,11 @@ export function normalizeAnswer(input: string): string {
     .replace(/\s+/g, " ");
 }
 
+/** Word order ignored: "rodriguez james" and "james rodriguez" share this form. */
+function sortedTokens(value: string): string {
+  return value.split(" ").sort().join(" ");
+}
+
 function lastToken(value: string): string {
   const index = value.lastIndexOf(" ");
   return index === -1 ? value : value.slice(index + 1);
@@ -94,6 +99,16 @@ export function resolveAnswer(raw: string, candidates: readonly AnswerCandidate[
   if (exact.size > 0) return resolved(exact, false);
 
   const singleWord = !input.includes(" ");
+
+  // Right words, different order (e.g. surname first): accepted only after the player confirms.
+  if (!singleWord) {
+    const sortedInput = sortedTokens(input);
+    const reordered = new Set(
+      candidates.filter((c) => c.keys.some((key) => sortedTokens(key) === sortedInput)).map((c) => c.id),
+    );
+    if (reordered.size > 0) return resolved(reordered, true);
+  }
+
   if (singleWord) {
     const bySurname = new Set(
       candidates
@@ -106,15 +121,19 @@ export function resolveAnswer(raw: string, candidates: readonly AnswerCandidate[
   const max = allowedTypos(input.length);
   if (max === 0) return { kind: "none" };
 
+  const sortedInput = sortedTokens(input);
   let best = max + 1;
   let bestIds = new Set<string>();
   let bestPartial = false;
   for (const candidate of candidates) {
     for (const key of candidate.keys) {
-      const surname = singleWord && key.includes(" ") ? lastToken(key) : null;
-      const targets: [string, boolean][] = surname ? [[key, false], [surname, true]] : [[key, false]];
-      for (const [target, partial] of targets) {
-        const distance = editDistance(input, target, max);
+      // [what the input is compared as, what it is compared to, needs confirmation]
+      const targets: [string, string, boolean][] = [[input, key, false]];
+      if (singleWord && key.includes(" ")) targets.push([input, lastToken(key), true]);
+      // Reordered words with a typo: compare both sides with their words sorted.
+      if (!singleWord && key.includes(" ")) targets.push([sortedInput, sortedTokens(key), true]);
+      for (const [probe, target, partial] of targets) {
+        const distance = editDistance(probe, target, max);
         if (distance < best) {
           best = distance;
           bestIds = new Set([candidate.id]);

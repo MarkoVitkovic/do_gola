@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { type Override, rescoreMatch, type StoredMove } from "../lib/game/rescore";
 
-const right = (slot: number, share = 0.5): StoredMove => ({ slot, rawAnswer: "x", answerId: `a${slot}`, share });
-const wrong = (slot: number): StoredMove => ({ slot, rawAnswer: "nope", answerId: null, share: null });
-const timeout = (slot: number): StoredMove => ({ slot, rawAnswer: null, answerId: null, share: null });
+const right = (slot: number, share = 0.5): StoredMove => ({
+  slot,
+  rawAnswer: "x",
+  answerId: `a${slot}`,
+  share,
+  responseMs: 15_000,
+});
+const wrong = (slot: number): StoredMove => ({ slot, rawAnswer: "nope", answerId: null, share: null, responseMs: 15_000 });
+const timeout = (slot: number): StoredMove => ({ slot, rawAnswer: null, answerId: null, share: null, responseMs: null });
 
 const accept = (slot: number, share = 0.005): [number, Override] => [slot, { answerId: "new", share }];
 
@@ -50,5 +56,14 @@ describe("rescoreMatch", () => {
 
   it("throws on an incomplete match", () => {
     expect(() => rescoreMatch([right(1), right(2)], new Map())).toThrow();
+  });
+});
+
+describe("rescoreMatch speed", () => {
+  it("keeps the original speed bonus of an accepted answer", () => {
+    const fast: StoredMove = { slot: 1, rawAnswer: "nope", answerId: null, share: null, responseMs: 3_000 };
+    const moves = [fast, right(2), right(3), right(4), right(5), right(6), right(7), right(8)];
+    const { moves: after } = rescoreMatch(moves, new Map([[1, { answerId: "new", share: 0.05 }]]));
+    expect(after[0]?.meters).toBe(34); // 28 m x 1.2
   });
 });

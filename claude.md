@@ -9,6 +9,10 @@ Vlasnik projekta je senior software engineer. Komunikacija na hrvatskom, kod i k
 - Dva poluvremena po 4 kategorije. Slotovi 1–4 i 5–8; slotovi 9 i 10 su nadoknada.
 - Svaki napad kreće sa centra, 50 m do gola. Rijetkost odgovora određuje metre:
   >20 % → 10 m, 10–20 % → 18 m, 3–10 % → 28 m, 1–3 % → 40 m, <1 % → 50 m (izravno gol).
+- Brzina množi metre (zaokruženo): odgovor do 5 s ×1,2, do 10 s ×1,1, sporije ×1. Mjeri server
+  od `moves.served_at`.
+- Samo prezime ili obrnut redoslijed imena: igra traži potvrdu („Misliš …?”). Prezime koje dijeli
+  više odgovora: poruka da se napiše puno ime, kandidati se ne otkrivaju.
 - 50 m = gol, lopta se vraća na centar. Na poluvremenu lopta se vraća na centar.
 - Promašaj (kriv odgovor ili isteklo vrijeme, tretiraju se isto) pokreće kontru protivnika.
   Sljedeći točan odgovor zaustavlja kontru; drugi promašaj zaredom je primljen gol.

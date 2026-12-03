@@ -57,7 +57,7 @@ export function AnswerList({ insight }: { readonly insight: CategoryInsight }) {
       <p className="muted small answers__note">
         {insight.totalCorrect === 0
           ? "Još nitko nije pogodio. Metri su procjena prije prvih odgovora."
-          : `${players(insight.totalCorrect)} pogodilo. Metri su ono što odgovor vrijedi sada.`}
+          : `${players(insight.totalCorrect)} pogodilo. Metri su ono što odgovor vrijedi sada, bez bonusa za brzinu.`}
       </p>
 
       {best ? (

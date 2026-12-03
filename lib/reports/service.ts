@@ -446,14 +446,20 @@ async function rescoreCategory(
     const moves = ensure(
       await db
         .from("moves")
-        .select("slot, raw_answer, answer_id, share")
+        .select("slot, raw_answer, answer_id, share, served_at, answered_at")
         .eq("match_id", id)
         .not("answered_at", "is", null)
         .order("answered_at"),
       "load moves for rescore",
     );
     const result = rescoreMatch(
-      moves.map((m) => ({ slot: m.slot, rawAnswer: m.raw_answer, answerId: m.answer_id, share: m.share })),
+      moves.map((m) => ({
+        slot: m.slot,
+        rawAnswer: m.raw_answer,
+        answerId: m.answer_id,
+        share: m.share,
+        responseMs: m.answered_at ? Date.parse(m.answered_at) - Date.parse(m.served_at) : null,
+      })),
       overrides,
     );
     ensureOk(
