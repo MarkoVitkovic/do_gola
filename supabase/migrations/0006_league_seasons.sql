@@ -3,7 +3,7 @@
 -- Players can join at any time: the rest of the current season is rescheduled from tomorrow
 -- with everyone in it, and the newcomer starts on 0 points.
 
-create table public.league_seasons (
+create table if not exists public.league_seasons (
   league_id uuid not null references public.leagues (id) on delete cascade,
   number integer not null check (number >= 1),
   start_day date not null,
@@ -17,6 +17,7 @@ create table public.league_seasons (
 
 alter table public.league_seasons enable row level security;
 
+drop policy if exists "seasons visible to league members" on public.league_seasons;
 create policy "seasons visible to league members"
   on public.league_seasons for select to authenticated
   using (public.is_league_member(league_id));
@@ -28,7 +29,7 @@ grant select, insert, update, delete on public.league_seasons to service_role;
 -- without fixtures halfway through. season_end here means "schedule generated through".
 --   p_fixtures: [{ "day": "2027-01-05", "round": 12, "home_id": "…", "away_id": "…"|null }, …]
 
-create function public.reschedule_league(
+create or replace function public.reschedule_league(
   p_league_id uuid,
   p_from date,
   p_fixtures jsonb,

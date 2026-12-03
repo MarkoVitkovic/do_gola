@@ -494,10 +494,10 @@ async function loadChampions(
   members: readonly { readonly id: string; readonly name: string }[],
   nameOf: (id: string | null) => string,
 ): Promise<ChampionRow[]> {
-  const recorded = ensure(
-    await db.from("league_seasons").select("number, champion_id").eq("league_id", league.id).order("number"),
-    "load seasons",
-  );
+  const seasons = await db.from("league_seasons").select("number, champion_id").eq("league_id", league.id).order("number");
+  // Table missing (migration 0006 not run): the league still works, just without champions.
+  if (seasons.error?.code === "PGRST205" || seasons.error?.code === "42P01") return [];
+  const recorded = ensure(seasons, "load seasons");
 
   const today = gameDay();
   if (league.season_start && today >= league.season_start) {
