@@ -2188,12 +2188,17 @@ div.clarify {
 
 /* Champions ---------------------------------------------------------------- */
 
-.champions td:first-child,
-.champions th:first-child {
+.champions td:nth-child(2),
+.champions th:nth-child(2) {
   text-align: left;
 }
 
-.champions td:nth-child(2) {
+.champions td:first-child {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.champions td:nth-child(3) {
   font-family: var(--font-mono);
   font-weight: 700;
   color: var(--amber);

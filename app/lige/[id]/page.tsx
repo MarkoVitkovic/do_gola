@@ -113,7 +113,7 @@ export default async function LeaguePage({ params }: Props) {
             <h2 id="champions-title" className="section-title">
               Prvaci
             </h2>
-            <ChampionsTable champions={detail.champions} myId={user.id} forming={forming} />
+            <ChampionsTable champions={detail.champions} members={detail.members} myId={user.id} forming={forming} />
           </section>
 
           <section className="panel" aria-labelledby="awards-title">
@@ -141,43 +141,58 @@ export default async function LeaguePage({ params }: Props) {
 
 function ChampionsTable({
   champions,
+  members,
   myId,
   forming,
 }: {
   readonly champions: LeagueDetail["champions"];
+  readonly members: LeagueDetail["members"];
   readonly myId: string;
   readonly forming: boolean;
 }) {
-  if (champions.length === 0) {
-    return (
-      <p className="muted small">
-        {forming
-          ? "Sezona traje 30 dana. Prvi u tablici na kraju sezone je prvak i upisuje se ovdje. Tablica počinje kad osnivač pokrene ligu."
-          : "Prvak prve sezone upisuje se kad ona završi."}
-      </p>
-    );
-  }
+  // Everyone is listed from day one; players without a title show 0.
+  const titlesOf = new Map(champions.map((c) => [c.playerId, c]));
+  const rows = [
+    ...champions.map((c) => ({ id: c.playerId, name: c.name, titles: c.titles, seasons: c.seasons })),
+    ...members
+      .filter((m) => !titlesOf.has(m.id))
+      .map((m) => ({ id: m.id, name: m.name, titles: 0, seasons: [] as readonly number[] }))
+      .sort((x, y) => x.name.localeCompare(y.name, "hr")),
+  ];
+
   return (
-    <table className="champions">
-      <thead>
-        <tr>
-          <th scope="col">Igrač</th>
-          <th scope="col">Titule</th>
-          <th scope="col">Sezone</th>
-        </tr>
-      </thead>
-      <tbody>
-        {champions.map((c) => (
-          <tr key={c.playerId} className={c.playerId === myId ? "is-me" : undefined}>
-            <td>
-              <span aria-hidden="true">🏆</span> {c.name}
-            </td>
-            <td>{c.titles}</td>
-            <td>{c.seasons.join(", ")}</td>
+    <>
+      <table className="champions">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Igrač</th>
+            <th scope="col">Titule</th>
+            <th scope="col">Sezone</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.id} className={row.id === myId ? "is-me" : undefined}>
+              <td>{row.titles > 0 ? `${index + 1}.` : "–"}</td>
+              <td>
+                {row.titles > 0 ? <span aria-hidden="true">🏆 </span> : null}
+                {row.name}
+              </td>
+              <td>{row.titles}</td>
+              <td>{row.seasons.length > 0 ? row.seasons.join(", ") : "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {champions.length === 0 ? (
+        <p className="muted small" style={{ marginBottom: 0 }}>
+          {forming
+            ? "Sezona traje 30 dana. Prvi u tablici na kraju sezone osvaja titulu. Brojanje kreće kad osnivač pokrene ligu."
+            : "Prva titula se dodjeljuje kad završi prva sezona."}
+        </p>
+      ) : null}
+    </>
   );
 }
 
