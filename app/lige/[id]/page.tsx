@@ -109,14 +109,12 @@ export default async function LeaguePage({ params }: Props) {
         </section>
 
         <div className="stack">
-          {!forming ? (
-            <section className="panel" aria-labelledby="champions-title">
-              <h2 id="champions-title" className="section-title">
-                Prvaci
-              </h2>
-              <ChampionsTable champions={detail.champions} myId={user.id} />
-            </section>
-          ) : null}
+          <section className="panel" aria-labelledby="champions-title">
+            <h2 id="champions-title" className="section-title">
+              Prvaci
+            </h2>
+            <ChampionsTable champions={detail.champions} myId={user.id} forming={forming} />
+          </section>
 
           <section className="panel" aria-labelledby="awards-title">
             <h2 id="awards-title" className="section-title">
@@ -144,12 +142,20 @@ export default async function LeaguePage({ params }: Props) {
 function ChampionsTable({
   champions,
   myId,
+  forming,
 }: {
   readonly champions: LeagueDetail["champions"];
   readonly myId: string;
+  readonly forming: boolean;
 }) {
   if (champions.length === 0) {
-    return <p className="muted small">Prvak prve sezone upisuje se kad ona završi.</p>;
+    return (
+      <p className="muted small">
+        {forming
+          ? "Sezona traje 30 dana. Prvi u tablici na kraju sezone je prvak i upisuje se ovdje. Tablica počinje kad osnivač pokrene ligu."
+          : "Prvak prve sezone upisuje se kad ona završi."}
+      </p>
+    );
   }
   return (
     <table className="champions">
