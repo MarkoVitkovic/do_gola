@@ -1,5 +1,5 @@
 export const GOAL_DISTANCE = 50;
-export const ANSWER_WINDOW_MS = 20_000;
+export const ANSWER_WINDOW_MS = 25_000;
 /** Tolerance for network latency between the client timer hitting zero and the request landing. */
 export const NETWORK_GRACE_MS = 2_000;
 export const TOTAL_SLOTS = 10;

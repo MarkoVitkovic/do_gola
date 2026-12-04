@@ -189,11 +189,20 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
       ) : (
         <div className="panel stack">
           <p className="prompt">{view.current.prompt}</p>
-          <div className="timer" role="timer" aria-label={`Preostalo ${seconds} sekundi`}>
-            <div
-              className={`timer__fill${seconds <= 5 ? " timer__fill--low" : ""}`}
-              style={{ transform: `scaleX(${fraction})` }}
-            />
+          <div className="timer-row">
+            <div className="timer" aria-hidden="true">
+              <div
+                className={`timer__fill${seconds <= 5 ? " timer__fill--low" : ""}`}
+                style={{ transform: `scaleX(${fraction})` }}
+              />
+            </div>
+            <span
+              className={`timer__count${seconds <= 5 ? " timer__count--low" : ""}`}
+              role="timer"
+              aria-label={`Preostalo ${seconds} sekundi`}
+            >
+              {seconds}
+            </span>
           </div>
           <form className="answer-row" onSubmit={onSubmit}>
             <label htmlFor="answer" className="sr-only">
@@ -215,7 +224,7 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
               disabled={stage.kind === "submitting"}
             />
             <button type="submit" className="button" disabled={stage.kind === "submitting" || !answer.trim()}>
-              {seconds} s
+              Pucaj
             </button>
           </form>
           {confirm ? (

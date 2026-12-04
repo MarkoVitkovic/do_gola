@@ -321,7 +321,7 @@ export async function loadGame(userId: string): Promise<GameView> {
 
 /**
  * Records the answer but does not serve the next category: the client shows the outcome first
- * and then calls loadGame, so the next 20 seconds start only when the prompt is on screen.
+ * and then calls loadGame, so the answer window starts only when the prompt is on screen.
  */
 export async function submitAnswer(userId: string, slot: number, rawAnswer: string): Promise<SubmitResult> {
   const db = supabaseAdmin();

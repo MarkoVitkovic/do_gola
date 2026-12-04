@@ -402,6 +402,30 @@ select:focus {
   margin: 0;
 }
 
+.timer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.timer-row .timer {
+  flex: 1;
+}
+
+.timer__count {
+  min-width: 2ch;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--grass-light);
+}
+
+.timer__count--low {
+  color: var(--danger);
+}
+
 .timer {
   height: 0.5rem;
   background: var(--line);
@@ -433,7 +457,6 @@ select:focus {
   width: auto;
   flex: none;
   min-width: 4.5rem;
-  font-family: var(--font-mono);
 }
 
 .reveal {
@@ -2136,7 +2159,7 @@ tr.is-me td {
 /* Ambiguous answer hint ------------------------------------------------------- */
 
 .clarify {
-  margin: 0;
+  margin: 0 0 0.75rem;
   padding: 0.6rem 0.85rem;
   border: 1px solid var(--amber);
   border-radius: var(--radius-lg);

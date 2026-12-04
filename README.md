@@ -1,6 +1,6 @@
 # Do gola?
 
-Dnevna nogometna kviz igra. Svaki dan 8 kategorija, 20 sekundi po kategoriji.
+Dnevna nogometna kviz igra. Svaki dan 8 kategorija, 25 sekundi po kategoriji.
 Što je odgovor rjeđi, to lopta ide dalje prema golu. Igra se solo protiv
 „prosječnog igrača dana” ili u ligi s dvokružnim sustavom.
 
@@ -89,7 +89,7 @@ Skripta ne ispisuje kategorije ni odgovore, pa set može uvesti netko drugi, a t
 - **Sva logika igre je na serveru.** Klijent šalje samo tekst odgovora. Točni odgovori
   (`category_answers`) nemaju RLS politike, pa ih preglednik nikad ne može pročitati.
 - **Timer se mjeri na serveru.** `moves.served_at` zapisuje se kad se kategorija prvi put
-  prikaže i ne resetira se osvježavanjem. Odgovor nakon 20 s + 2 s tolerancije je promašaj.
+  prikaže i ne resetira se osvježavanjem. Odgovor nakon 25 s + 2 s tolerancije je promašaj.
 - **Potez je atomaran.** `record_move` u jednoj transakciji zapisuje potez i novo stanje
   utakmice; dvostruki submit ne može odigrati isti slot dvaput.
 - **Engine je čista funkcija** (`lib/game/engine.ts`), pokrivena testovima.

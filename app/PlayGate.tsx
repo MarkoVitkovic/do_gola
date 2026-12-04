@@ -53,7 +53,7 @@ export function PlayGate({ inProgress, overline, children }: Props) {
       <p className="muted small" style={{ margin: 0 }}>
         {inProgress
           ? "Timer trenutne kategorije teče i kad nisi na stranici."
-          : "8 kategorija, 20 sekundi za svaku. Timer kreće tek kad klikneš Igraj."}
+          : "8 kategorija, 25 sekundi za svaku. Timer kreće tek kad klikneš Igraj."}
       </p>
       {error ? (
         <p className="form-error" role="alert">

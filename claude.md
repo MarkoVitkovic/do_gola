@@ -5,7 +5,7 @@ Vlasnik projekta je senior software engineer. Komunikacija na hrvatskom, kod i k
 
 ## Pravila igre (dogovoreno, ne mijenjati bez pitanja)
 
-- Svaki dan isti set za sve: 8 nogometnih kategorija, 20 sekundi po kategoriji, jedan odgovor.
+- Svaki dan isti set za sve: 8 nogometnih kategorija, 25 sekundi po kategoriji, jedan odgovor.
 - Dva poluvremena po 4 kategorije. Slotovi 1–4 i 5–8; slotovi 9 i 10 su nadoknada.
 - Svaki napad kreće sa centra, 50 m do gola. Rijetkost odgovora određuje metre:
   >20 % → 10 m, 10–20 % → 18 m, 3–10 % → 28 m, 1–3 % → 40 m, <1 % → 50 m (izravno gol).

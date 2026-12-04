@@ -58,7 +58,7 @@ function Landing() {
       <h1>Što rjeđi odgovor, to bliže golu.</h1>
       <Pitch ball={32} phase="attack" />
       <p>
-        Svaki dan 8 nogometnih kategorija i 20 sekundi za svaku. Čest odgovor je kratki pas, rijedak probija linije,
+        Svaki dan 8 nogometnih kategorija i 25 sekundi za svaku. Čest odgovor je kratki pas, rijedak probija linije,
         a brz odgovor nosi loptu dalje. Promašaj otvara kontru, a dva zaredom znače primljen gol.
       </p>
       <p>Igraj sam protiv prosječnog igrača dana ili skupi ekipu u ligu s tablicom i kolima.</p>
