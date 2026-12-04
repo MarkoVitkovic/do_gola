@@ -2159,7 +2159,7 @@ tr.is-me td {
 /* Ambiguous answer hint ------------------------------------------------------- */
 
 .clarify {
-  margin: 0 0 0.75rem;
+  margin: 0.85rem 0 0;
   padding: 0.6rem 0.85rem;
   border: 1px solid var(--amber);
   border-radius: var(--radius-lg);
