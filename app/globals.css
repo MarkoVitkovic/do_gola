@@ -2235,3 +2235,69 @@ div.clarify {
 .champions tr.is-me td {
   background: rgba(246, 195, 59, 0.08);
 }
+
+/* Footer and legal pages ----------------------------------------------------------- */
+
+.footer {
+  max-width: 36rem;
+  margin: 3rem auto 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.25rem;
+}
+
+.footer__links a {
+  text-decoration: none;
+}
+
+.footer__links a:hover {
+  color: var(--amber);
+}
+
+.footer__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.footer__logo {
+  height: 1.1rem;
+  width: auto;
+  opacity: 0.85;
+}
+
+.legal h1 {
+  font-size: clamp(1.8rem, 7vw, 2.4rem);
+  margin: 0;
+}
+
+.legal h2 {
+  font-size: 1.2rem;
+  margin: 1.5rem 0 0.4rem;
+}
+
+.legal p,
+.legal li {
+  line-height: 1.55;
+}
+
+.legal ul {
+  padding-left: 1.2rem;
+  margin: 0;
+}
+
+.legal a {
+  color: var(--amber);
+}

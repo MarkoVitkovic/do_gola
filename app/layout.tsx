@@ -3,6 +3,7 @@ import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
+import { Footer } from "@/components/Footer";
 import { getSessionUser } from "@/lib/auth";
 import { loadProfile } from "@/lib/profile";
 import "./globals.css";
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </Suspense>
           </header>
           <main>{children}</main>
+          <Footer />
         </div>
       </body>
     </html>
