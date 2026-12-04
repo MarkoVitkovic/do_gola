@@ -2,8 +2,14 @@
 
 Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 
+## Sljedeće
+
+- [ ] Reset lozinke preko maila: vlastiti SMTP + link za reset. Zamjenjuje sadašnji reset bez provjere na loginu (bilo tko tko zna tuđi email može promijeniti lozinku)
+
 ## Sada (dogovoreno)
 
+- [x] Promjena lozinke na profilu (uz trenutnu lozinku)
+- [x] Zaboravljena lozinka na loginu: privremeno bez provjere, nova lozinka odmah
 - [x] Footer: licenca / © studio firma, linkovi na privatnost, uvjete i kontakt (logo stiže naknadno)
 - [x] Izjava o privatnosti (GDPR) i uvjeti korištenja
 - [x] Kontakt (email firme)

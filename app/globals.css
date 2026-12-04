@@ -2301,3 +2301,8 @@ div.clarify {
 .legal a {
   color: var(--amber);
 }
+
+.forgot {
+  margin: 0.9rem 0 0;
+}
+

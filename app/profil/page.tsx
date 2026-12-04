@@ -11,6 +11,7 @@ import { plural } from "@/lib/plural";
 import { loadProfile } from "@/lib/profile";
 import { listMyReports, type MyReport } from "@/lib/reports/service";
 import { signOut } from "../auth-actions";
+import { PasswordForm } from "./PasswordForm";
 
 export const metadata: Metadata = { title: "Profil – Do gola?" };
 
@@ -56,6 +57,7 @@ export default async function ProfilePage() {
       <LeaguesGlance leagues={glance.leagues} />
       {reports.length > 0 ? <MyReports reports={reports} /> : null}
       <Rules />
+      <PasswordForm />
 
       <form action={signOut}>
         <button type="submit" className="button button--quiet">
