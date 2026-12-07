@@ -18,7 +18,7 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 - [x] Promjena imena na profilu
 - [x] Upload profilne slike (Supabase Storage, smanjiti na servisu, ograničiti veličinu i tip; zamjena i brisanje)
 - [x] Brisanje računa (potvrda lozinkom; anonimizacija: osobni podaci, članstva i prijave se brišu, utakmice ostaju kao „Obrisani igrač”)
-- [ ] Liga: najviše 16 igrača (da dvokružni ciklus stane u sezonu od 30 dana)
+- [x] Liga: najviše 16 igrača (da dvokružni ciklus stane u sezonu od 30 dana)
 - [ ] Demo utakmica: gumb „Demo” uvijek dostupan, uvijek isti fiksni set pitanja, može se igrati koliko god puta, ne ulazi u bodove, niz, lige ni statistiku
 - [ ] OG slika, ikone i manifest (link i „dodaj na početni zaslon” izgledaju kao aplikacija)
 - [ ] `error.tsx` i `not-found.tsx` (lijepe stranice umjesto gole Next greške)

@@ -1,5 +1,6 @@
 export const LEAGUE_MIN_PLAYERS = 2;
-export const LEAGUE_MAX_PLAYERS = 20;
+/** 16 players = 30 rounds: one full double round-robin fits exactly in a 30-day season. */
+export const LEAGUE_MAX_PLAYERS = 16;
 
 export interface Pairing {
   readonly home: string;

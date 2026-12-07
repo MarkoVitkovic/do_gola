@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { doubleRoundRobin, planDays, seasonLength, seasonWindow } from "../lib/league/schedule";
+import {
+  doubleRoundRobin,
+  LEAGUE_MAX_PLAYERS,
+  LEAGUE_MIN_PLAYERS,
+  planDays,
+  SEASON_DAYS,
+  seasonLength,
+  seasonWindow,
+} from "../lib/league/schedule";
 import { buildStandings, scoreFixture } from "../lib/league/standings";
 import { smoothedShare } from "../lib/game/rarity";
 
@@ -123,5 +131,14 @@ describe("planDays", () => {
     const fixtures = planDays(["a", "b"], "2027-01-01", "2027-01-05", "2027-01-01");
     // Two players play each other every day, alternating home and away.
     expect(fixtures.map((f) => f.home_id)).toEqual(["a", "b", "a", "b", "a"]);
+  });
+});
+
+describe("league size", () => {
+  it("fits a full double round-robin into one season for every allowed size", () => {
+    for (let n = LEAGUE_MIN_PLAYERS; n <= LEAGUE_MAX_PLAYERS; n += 1) {
+      const players = Array.from({ length: n }, (_, i) => `p${i}`);
+      expect(doubleRoundRobin(players).length).toBeLessThanOrEqual(SEASON_DAYS);
+    }
   });
 });
