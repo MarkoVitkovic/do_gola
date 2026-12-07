@@ -18,7 +18,7 @@ export default function PrivacyPage() {
       <h2>Koje podatke prikupljamo</h2>
       <ul>
         <li>
-          <strong>Račun:</strong> email adresa, ime koje prikazuješ u igri i, ako se prijaviš Googleom, slika profila.
+          <strong>Račun:</strong> email adresa, ime koje prikazuješ u igri i slika profila (s Google računa ili ona koju sam učitaš; spremamo je smanjenu, bez metapodataka poput lokacije).
           Lozinku čuva pružatelj prijave isključivo u kriptiranom obliku; mi je ne vidimo.
         </li>
         <li>

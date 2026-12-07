@@ -8,7 +8,7 @@ import { DayNav } from "@/components/DayNav";
 import { requireUser } from "@/lib/auth";
 import { formatDay, isIsoDay } from "@/lib/day";
 import { formatScore, type Score } from "@/lib/game/result";
-import { getLeagueDay, type PastFixture } from "@/lib/league/service";
+import { type AvatarMap, getLeagueDay, type PastFixture } from "@/lib/league/service";
 import { AwardsList } from "../../Awards";
 import { TeamAnswers } from "../../LeagueClient";
 
@@ -45,7 +45,7 @@ export default async function LeagueDayPage({ params }: Props) {
         </p>
         <ul className="fixtures">
           {view.fixtures.map((f) => (
-            <PastFixtureRow key={`${f.homeId}-${f.awayId ?? "bot"}`} fixture={f} myId={user.id} />
+            <PastFixtureRow key={`${f.homeId}-${f.awayId ?? "bot"}`} fixture={f} myId={user.id} avatars={view.avatars} />
           ))}
         </ul>
         <DayNav base={`/lige/${view.league.id}/dan`} previousDay={view.previousDay} nextDay={view.nextDay} />
@@ -75,7 +75,7 @@ export default async function LeagueDayPage({ params }: Props) {
               Odgovori ekipe
             </h2>
             {view.team.length > 0 ? (
-              <TeamAnswers categories={view.team} myId={user.id} />
+              <TeamAnswers categories={view.team} myId={user.id} avatars={view.avatars} />
             ) : (
               <p className="muted small">Tog dana nitko iz lige nije igrao.</p>
             )}
@@ -86,7 +86,15 @@ export default async function LeagueDayPage({ params }: Props) {
   );
 }
 
-function PastFixtureRow({ fixture, myId }: { readonly fixture: PastFixture; readonly myId: string }) {
+function PastFixtureRow({
+  fixture,
+  myId,
+  avatars,
+}: {
+  readonly fixture: PastFixture;
+  readonly myId: string;
+  readonly avatars: AvatarMap;
+}) {
   const verdict =
     fixture.home === null && fixture.away === null
       ? "Nitko nije igrao"
@@ -104,8 +112,8 @@ function PastFixtureRow({ fixture, myId }: { readonly fixture: PastFixture; read
 
   return (
     <li className={`fixture${fixture.involvesMe ? " is-mine" : ""}`}>
-      <Side id={fixture.homeId} name={fixture.homeName} score={fixture.home} won={fixture.homeResult === "W"} myId={myId} />
-      <Side id={fixture.awayId} name={fixture.awayName} score={fixture.away} won={fixture.homeResult === "L"} myId={myId} />
+      <Side id={fixture.homeId} name={fixture.homeName} score={fixture.home} won={fixture.homeResult === "W"} myId={myId} src={avatars[fixture.homeId]} />
+      <Side id={fixture.awayId} name={fixture.awayName} score={fixture.away} won={fixture.homeResult === "L"} myId={myId} src={fixture.awayId ? avatars[fixture.awayId] : undefined} />
       <span className="fixture__verdict">{verdict}</span>
     </li>
   );
@@ -117,7 +125,9 @@ function Side({
   score,
   won,
   myId,
+  src,
 }: {
+  readonly src: string | undefined;
   readonly id: string | null;
   readonly name: string;
   readonly score: Score | null;
@@ -126,7 +136,7 @@ function Side({
 }) {
   return (
     <span className={`fixture__side${won ? " is-winner" : ""}`}>
-      <Avatar id={id} name={name} size="sm" />
+      <Avatar id={id} name={name} src={src} size="sm" />
       <span className="fixture__name">{id === myId ? "Ti" : name}</span>
       {score ? (
         <span className="fixture__score">{formatScore(score)}</span>

@@ -78,8 +78,16 @@ export type TeamDay =
       readonly awards: Awards;
     };
 
+/** Player id -> profile picture URL; players without one are absent. */
+export type AvatarMap = Readonly<Record<string, string>>;
+
+function avatarMap(rows: readonly { readonly id: string; readonly avatar_url: string | null }[]): AvatarMap {
+  return Object.fromEntries(rows.flatMap((r) => (r.avatar_url ? [[r.id, r.avatar_url]] : [])));
+}
+
 export interface LeagueDetail {
   readonly league: LeagueRow;
+  readonly avatars: AvatarMap;
   readonly isOwner: boolean;
   readonly ownerName: string;
   readonly members: readonly { readonly id: string; readonly name: string }[];
@@ -290,7 +298,7 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
   const league = await extendSchedule(db, loaded, ids);
   const today = gameDay();
   const [profileRows, recentRows] = await Promise.all([
-    db.from("profiles").select("id, display_name").in("id", ids),
+    db.from("profiles").select("id, display_name, avatar_url").in("id", ids),
     // Up to 20 players x 400 days: well past the row cap.
     fetchAll(
       (from, to) =>
@@ -306,7 +314,8 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
       "load recent matches",
     ),
   ]);
-  const members = ensure(profileRows, "load profiles")
+  const profiles = ensure(profileRows, "load profiles");
+  const members = profiles
     .map((p) => ({ id: p.id, name: p.display_name }))
     .sort((a, b) => a.name.localeCompare(b.name, "hr"));
   const nameOf = (id: string | null): string =>
@@ -348,6 +357,7 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
 
   const base = {
     league,
+    avatars: avatarMap(profiles),
     isOwner: league.owner_id === userId,
     ownerName: nameOf(league.owner_id),
     members,
@@ -697,6 +707,7 @@ export interface PastFixture {
 
 export interface LeagueDayView {
   readonly league: LeagueRow;
+  readonly avatars: AvatarMap;
   readonly day: string;
   readonly season: number;
   readonly round: number;
@@ -713,6 +724,7 @@ interface MemberContext {
   readonly league: LeagueRow;
   readonly ids: readonly string[];
   readonly nameOf: (id: string | null) => string;
+  readonly avatars: AvatarMap;
 }
 
 /** The league, its members and a name lookup; null unless the viewer is a member. */
@@ -722,11 +734,14 @@ async function memberContext(userId: string, leagueId: string): Promise<MemberCo
   if (!league) return null;
   const ids = await memberIds(db, leagueId);
   if (!ids.includes(userId)) return null;
-  const profiles = ensure(await db.from("profiles").select("id, display_name").in("id", ids), "load profiles");
+  const profiles = ensure(
+    await db.from("profiles").select("id, display_name, avatar_url").in("id", ids),
+    "load profiles",
+  );
   const names = new Map(profiles.map((p) => [p.id, p.display_name]));
   const nameOf = (id: string | null): string =>
     id === null ? "Prosječni igrač dana" : (names.get(id) ?? "Bivši igrač");
-  return { db, league, ids, nameOf };
+  return { db, league, ids, nameOf, avatars: avatarMap(profiles) };
 }
 
 export async function getLeagueHistory(userId: string, leagueId: string): Promise<LeagueHistory | null> {
@@ -804,6 +819,7 @@ export async function getLeagueDay(userId: string, leagueId: string, day: string
 
   return {
     league,
+    avatars: ctx.avatars,
     day,
     season: seasonWindow(league.season_start, day).number,
     round: data.fixtures[0]?.round ?? 0,

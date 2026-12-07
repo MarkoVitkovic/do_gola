@@ -11,6 +11,7 @@ import { plural } from "@/lib/plural";
 import { loadProfile } from "@/lib/profile";
 import { listMyReports, type MyReport } from "@/lib/reports/service";
 import { signOut } from "../auth-actions";
+import { AvatarForm } from "./AvatarForm";
 import { NameForm } from "./NameForm";
 import { PasswordForm } from "./PasswordForm";
 
@@ -59,6 +60,7 @@ export default async function ProfilePage() {
       {reports.length > 0 ? <MyReports reports={reports} /> : null}
       <Rules />
       <NameForm current={profile.name} />
+      <AvatarForm id={profile.id} name={profile.name} src={profile.avatarUrl} />
       <PasswordForm />
 
       <form action={signOut}>

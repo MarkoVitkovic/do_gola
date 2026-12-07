@@ -2456,3 +2456,18 @@ div.clarify {
 .archive-link:hover {
   border-color: var(--amber);
 }
+
+/* Profile picture form */
+
+.avatar-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.avatar-form__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

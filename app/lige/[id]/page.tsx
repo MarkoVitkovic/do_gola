@@ -8,7 +8,7 @@ import { plural } from "@/lib/plural";
 import { formatDay, gameDay } from "@/lib/day";
 import { formatScore, goalDiff, type Result } from "@/lib/game/result";
 import { LEAGUE_MAX_PLAYERS, LEAGUE_MIN_PLAYERS } from "@/lib/league/schedule";
-import { getLeagueDetail, type LeagueDetail, type TableRow, type TodayFixture } from "@/lib/league/service";
+import { type AvatarMap, getLeagueDetail, type LeagueDetail, type TableRow, type TodayFixture } from "@/lib/league/service";
 import { StartSeasonForm } from "../LeagueForms";
 import { AwardsList } from "./Awards";
 import { InviteButton, TeamAnswers } from "./LeagueClient";
@@ -103,7 +103,7 @@ export default async function LeaguePage({ params }: Props) {
               Sezona traje do {formatDay(detail.season.end)}. Tada se proglašava prvak, a bodovi kreću od nule.
             </p>
           ) : null}
-          <StandingsTable rows={table} myId={user.id} forming={forming} />
+          <StandingsTable rows={table} myId={user.id} forming={forming} avatars={detail.avatars} />
           {!forming ? (
             <p className="muted small table-legend">
               ▲▼ pomak od jučer · forma = zadnjih 5 dvoboja · 🔥 dana zaredom · ● odigrao danas. Dvoboj odlučuje
@@ -133,7 +133,7 @@ export default async function LeaguePage({ params }: Props) {
               Odgovori ekipe
             </h2>
             {detail.teamDay.status === "open" ? (
-              <TeamAnswers categories={detail.teamDay.categories} myId={user.id} />
+              <TeamAnswers categories={detail.teamDay.categories} myId={user.id} avatars={detail.avatars} />
             ) : (
               <Locked />
             )}
@@ -245,7 +245,7 @@ function TodayRound({ detail, myId }: { readonly detail: LeagueDetail; readonly 
       </div>
       <ul className="fixtures">
         {today.map((fixture) => (
-          <FixtureCard key={`${fixture.homeId}-${fixture.awayId ?? "bot"}`} fixture={fixture} myId={myId} />
+          <FixtureCard key={`${fixture.homeId}-${fixture.awayId ?? "bot"}`} fixture={fixture} myId={myId} avatars={detail.avatars} />
         ))}
       </ul>
       {todayStatus.waiting.length > 0 ? (
@@ -260,7 +260,15 @@ function TodayRound({ detail, myId }: { readonly detail: LeagueDetail; readonly 
   );
 }
 
-function FixtureCard({ fixture, myId }: { readonly fixture: TodayFixture; readonly myId: string }) {
+function FixtureCard({
+  fixture,
+  myId,
+  avatars,
+}: {
+  readonly fixture: TodayFixture;
+  readonly myId: string;
+  readonly avatars: AvatarMap;
+}) {
   const { score } = fixture;
   const winner =
     score === null ? null : score.homeResult === "W" ? "home" : score.homeResult === "L" ? "away" : "draw";
@@ -280,6 +288,7 @@ function FixtureCard({ fixture, myId }: { readonly fixture: TodayFixture; readon
         sideScore={score?.home ?? null}
         won={winner === "home"}
         myId={myId}
+        src={fixture.homeId ? avatars[fixture.homeId] : undefined}
       />
       <FixtureSide
         playerId={fixture.awayId}
@@ -288,6 +297,7 @@ function FixtureCard({ fixture, myId }: { readonly fixture: TodayFixture; readon
         sideScore={score?.away ?? null}
         won={winner === "away"}
         myId={myId}
+        src={fixture.awayId ? avatars[fixture.awayId] : undefined}
       />
       <span className="fixture__verdict">{verdict ?? "—"}</span>
     </li>
@@ -301,7 +311,9 @@ function FixtureSide({
   sideScore,
   won,
   myId,
+  src,
 }: {
+  readonly src: string | undefined;
   readonly playerId: string | null;
   readonly name: string;
   readonly played: boolean;
@@ -311,7 +323,7 @@ function FixtureSide({
 }) {
   return (
     <span className={`fixture__side${won ? " is-winner" : ""}`}>
-      <Avatar id={playerId} name={name} size="sm" />
+      <Avatar id={playerId} name={name} src={src} size="sm" />
       <span className="fixture__name">{playerId === myId ? "Ti" : name}</span>
       {sideScore ? (
         <span className="fixture__score">
@@ -328,7 +340,9 @@ function StandingsTable({
   rows,
   myId,
   forming,
+  avatars,
 }: {
+  readonly avatars: AvatarMap;
   readonly rows: readonly TableRow[];
   readonly myId: string;
   readonly forming: boolean;
@@ -338,7 +352,7 @@ function StandingsTable({
       <ul className="roster">
         {rows.map((row) => (
           <li key={row.playerId} className={row.playerId === myId ? "is-me" : undefined}>
-            <Avatar id={row.playerId} name={row.name} size="sm" />
+            <Avatar id={row.playerId} name={row.name} src={avatars[row.playerId]} size="sm" />
             <span>{row.playerId === myId ? `${row.name} (ti)` : row.name}</span>
             {row.streak > 0 ? <span className="muted small">🔥 {row.streak}</span> : null}
           </li>
@@ -391,7 +405,7 @@ function StandingsTable({
               </td>
               <td>
                 <span className="standings__player">
-                  <Avatar id={row.playerId} name={row.name} size="sm" />
+                  <Avatar id={row.playerId} name={row.name} src={avatars[row.playerId]} size="sm" />
                   <span>{row.name}</span>
                   {row.playedToday ? (
                     <span className="standings__played" title="Odigrao danas" aria-label="odigrao danas">

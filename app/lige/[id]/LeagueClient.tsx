@@ -52,9 +52,11 @@ function resultText(answer: TeamCategory["answers"][number]): string {
 export function TeamAnswers({
   categories,
   myId,
+  avatars,
 }: {
   readonly categories: readonly TeamCategory[];
   readonly myId: string;
+  readonly avatars: Readonly<Record<string, string>>;
 }) {
   const [index, setIndex] = useState(0);
   const category = categories[index];
@@ -88,7 +90,7 @@ export function TeamAnswers({
           const { text, wrong } = answerText(answer);
           return (
             <li key={answer.playerId} className={answer.playerId === myId ? "is-me" : undefined}>
-              <Avatar id={answer.playerId} name={answer.name} size="sm" />
+              <Avatar id={answer.playerId} name={answer.name} src={avatars[answer.playerId]} size="sm" />
               <span className="team__who">
                 <span className="team__name">{answer.playerId === myId ? "Ti" : answer.name}</span>
                 <span className={wrong ? "team__answer team__answer--wrong" : "team__answer"}>{text}</span>

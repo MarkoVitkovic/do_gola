@@ -3,7 +3,49 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
+import { clearAvatar, saveAvatar } from "@/lib/avatar";
+import { AVATAR_MAX_UPLOAD_BYTES, encodeAvatar } from "@/lib/avatar-image";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+
+export interface AvatarFormState {
+  readonly error?: string;
+  readonly notice?: string;
+}
+
+/** Uploads a new profile picture; the browser has already cropped and shrunk it. */
+export async function uploadAvatar(_prev: AvatarFormState, formData: FormData): Promise<AvatarFormState> {
+  const user = await getSessionUser();
+  if (!user) return { error: "Sesija je istekla. Prijavi se ponovno." };
+
+  const file = formData.get("avatar");
+  if (!(file instanceof File) || file.size === 0) return { error: "Odaberi sliku." };
+  if (file.size > AVATAR_MAX_UPLOAD_BYTES) return { error: "Slika je prevelika." };
+
+  const webp = await encodeAvatar(new Uint8Array(await file.arrayBuffer()));
+  if (!webp) return { error: "To nije slika koju možemo pročitati. Probaj JPG ili PNG." };
+
+  try {
+    await saveAvatar(user.id, webp);
+  } catch (error) {
+    console.error("avatar upload failed", error);
+    return { error: "Spremanje slike nije uspjelo. Pokušaj ponovno." };
+  }
+  revalidatePath("/", "layout");
+  return { notice: "Slika je spremljena." };
+}
+
+export async function removeAvatar(_prev: AvatarFormState, _formData: FormData): Promise<AvatarFormState> {
+  const user = await getSessionUser();
+  if (!user) return { error: "Sesija je istekla. Prijavi se ponovno." };
+  try {
+    await clearAvatar(user.id);
+  } catch (error) {
+    console.error("avatar removal failed", error);
+    return { error: "Brisanje slike nije uspjelo. Pokušaj ponovno." };
+  }
+  revalidatePath("/", "layout");
+  return { notice: "Slika je obrisana." };
+}
 
 export interface NameFormState {
   readonly error?: string;
