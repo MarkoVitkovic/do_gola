@@ -2526,3 +2526,26 @@ div.clarify {
   gap: 0.9rem;
   border-color: var(--amber);
 }
+
+/* 404 and error pages */
+
+.miss__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.miss__ball--wide {
+  left: 97% !important;
+  top: 14%;
+  opacity: 0.9;
+}
+
+.miss__ball--counter {
+  left: 8%;
+}
+
+.miss__actions .button {
+  flex: 1 1 9rem;
+  width: auto;
+}
