@@ -20,7 +20,12 @@ export default async function HomePage() {
 
   if (status === "finished") {
     const view = await loadGame(user.id);
-    return <Game key={view.day} initialView={view} />;
+    return (
+      <div className="stack">
+        <Game key={view.day} initialView={view} />
+        <ArchiveLink />
+      </div>
+    );
   }
 
   const glance = await loadPlayerGlance(user.id);
@@ -28,12 +33,7 @@ export default async function HomePage() {
     <>
       <MonthSummary month={glance.month} streak={glance.streak} />
       <LeaguesGlance leagues={glance.leagues} />
-      <Link href="/arhiva" className="panel archive-link">
-        <span>
-          <span aria-hidden="true">📅</span> Prethodni dani
-        </span>
-        <span className="muted small">pitanja i svi odgovori →</span>
-      </Link>
+      <ArchiveLink />
       <Rules />
     </>
   );
@@ -55,6 +55,17 @@ export default async function HomePage() {
     <PlayGate inProgress={status === "in_progress"} overline={formatDay(gameDay())}>
       {extras}
     </PlayGate>
+  );
+}
+
+function ArchiveLink() {
+  return (
+    <Link href="/arhiva" className="panel archive-link">
+      <span>
+        <span aria-hidden="true">📅</span> Prethodni dani
+      </span>
+      <span className="muted small">pitanja i svi odgovori →</span>
+    </Link>
   );
 }
 

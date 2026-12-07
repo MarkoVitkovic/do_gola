@@ -63,6 +63,7 @@ async function Nav() {
       {user ? (
         <>
           {profile?.isAdmin ? <Link href="/admin/prijave">Admin</Link> : null}
+          <Link href="/arhiva">Arhiva</Link>
           <Link href="/lige">Lige</Link>
           {profile ? (
             <Link href="/profil" className="profile-chip" aria-label={`Profil: ${profile.name}, niz ${profile.streak} dana`}>
