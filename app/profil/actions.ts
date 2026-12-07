@@ -54,7 +54,7 @@ export interface NameFormState {
 }
 
 /** Names the game shows for its own placeholders; players must not be able to pose as them. */
-const RESERVED = new Set(["prosječni igrač dana", "bivši igrač", "ti"]);
+const RESERVED = new Set(["prosječni igrač dana", "bivši igrač", "obrisani igrač", "ti"]);
 
 const displayName = z
   .string()

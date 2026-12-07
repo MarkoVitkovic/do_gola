@@ -51,14 +51,16 @@ export default function PrivacyPage() {
 
       <h2>Koliko dugo</h2>
       <p>
-        Podatke čuvamo dok imaš račun. Kad se račun obriše, brišu se i profil, utakmice, članstva u ligama i prijave.
-        Zbirna statistika odgovora ostaje, ali se više ne može povezati s tobom.
+        Podatke čuvamo dok imaš račun. Račun možeš sam obrisati na profilu, uz potvrdu lozinkom. Tada se brišu email,
+        lozinka, poveznica s Googleom, ime, slika profila, članstva u ligama i prijave odgovora. Odigrane utakmice ostaju
+        anonimno, pod imenom „Obrisani igrač”, da se rezultati ostalih igrača i zbirna statistika ne bi mijenjali, i
+        više se ne mogu povezati s tobom.
       </p>
 
       <h2>Tvoja prava</h2>
       <p>
         Imaš pravo na pristup, ispravak, brisanje, ograničenje obrade i prenosivost podataka te pravo na prigovor. Za
-        bilo što od toga, uključujući brisanje računa i promjenu imena, piši na {mail}. Ako smatraš da kršimo propise, možeš podnijeti prigovor Agenciji za zaštitu
+        bilo što od toga piši na {mail}. Ime, sliku i lozinku možeš promijeniti, a račun obrisati i sam na profilu. Ako smatraš da kršimo propise, možeš podnijeti prigovor Agenciji za zaštitu
         osobnih podataka (azop.hr).
       </p>
 

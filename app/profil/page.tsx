@@ -12,6 +12,7 @@ import { loadProfile } from "@/lib/profile";
 import { listMyReports, type MyReport } from "@/lib/reports/service";
 import { signOut } from "../auth-actions";
 import { AvatarForm } from "./AvatarForm";
+import { DeleteAccountForm } from "./DeleteAccountForm";
 import { NameForm } from "./NameForm";
 import { PasswordForm } from "./PasswordForm";
 
@@ -68,6 +69,8 @@ export default async function ProfilePage() {
           Odjava
         </button>
       </form>
+
+      <DeleteAccountForm />
     </div>
   );
 }

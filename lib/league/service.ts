@@ -176,6 +176,62 @@ export async function createLeague(userId: string, name: string, absenceRule: Ab
   throw new Error("Could not generate a unique league code");
 }
 
+/**
+ * Takes a departing player (account deletion) out of every league. Ownership passes to the
+ * longest-standing remaining member, a league left empty is deleted, and a running league is
+ * rescheduled from tomorrow without the player. Fixtures up to today stay, so nobody loses
+ * points already earned against them.
+ */
+export async function leaveAllLeagues(userId: string): Promise<void> {
+  const db = supabaseAdmin();
+  const memberships = ensure(
+    await db.from("league_members").select("league_id").eq("user_id", userId),
+    "load memberships",
+  );
+
+  for (const { league_id: leagueId } of memberships) {
+    const league = ensure(await db.from("leagues").select("*").eq("id", leagueId).single(), "load league");
+    const others = ensure(
+      await db
+        .from("league_members")
+        .select("user_id")
+        .eq("league_id", leagueId)
+        .neq("user_id", userId)
+        .order("joined_at"),
+      "load members",
+    ).map((m) => m.user_id);
+
+    if (others.length === 0) {
+      ensureOk(await db.from("leagues").delete().eq("id", leagueId), "delete empty league");
+      continue;
+    }
+    if (league.owner_id === userId) {
+      ensureOk(await db.from("leagues").update({ owner_id: others[0] }).eq("id", leagueId), "transfer league");
+    }
+    ensureOk(
+      await db.from("league_members").delete().eq("league_id", leagueId).eq("user_id", userId),
+      "leave league",
+    );
+    if (league.status !== "forming" && league.season_end) {
+      if (others.length >= LEAGUE_MIN_PLAYERS) {
+        const current = await extendSchedule(db, league, others);
+        await rescheduleFromTomorrow(db, current, others);
+      } else {
+        // A lone player has nobody to face: clear the schedule until someone joins.
+        ensureOk(
+          await db.rpc("reschedule_league", {
+            p_league_id: leagueId,
+            p_from: addDays(gameDay(), 1),
+            p_fixtures: [],
+            p_season_end: league.season_end,
+          }),
+          "clear schedule",
+        );
+      }
+    }
+  }
+}
+
 export async function joinLeague(userId: string, rawCode: string): Promise<string> {
   const db = supabaseAdmin();
   const code = rawCode.trim().toUpperCase();

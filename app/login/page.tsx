@@ -12,11 +12,11 @@ const ERRORS: Readonly<Record<string, string>> = {
 };
 
 interface Props {
-  readonly searchParams: Promise<{ next?: string; error?: string }>;
+  readonly searchParams: Promise<{ next?: string; error?: string; obrisan?: string }>;
 }
 
 export default async function LoginPage({ searchParams }: Props) {
-  const { next, error } = await searchParams;
+  const { next, error, obrisan } = await searchParams;
   const target = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
 
   if (await getSessionUser()) redirect(target);
@@ -26,6 +26,11 @@ export default async function LoginPage({ searchParams }: Props) {
       <h1>Uđi na teren</h1>
       <p className="muted">Za igru, statistiku i lige treba ti račun.</p>
       {error && ERRORS[error] ? <p className="form-error">{ERRORS[error]}</p> : null}
+      {obrisan ? (
+        <p className="form-note" role="status">
+          Račun je obrisan. Hvala što si igrao!
+        </p>
+      ) : null}
       <LoginForms next={target} />
     </div>
   );

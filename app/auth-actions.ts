@@ -3,6 +3,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { deleteAccount } from "@/lib/account";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/supabase/env";
 
@@ -108,6 +109,18 @@ const passwordChange = z
  * Changes the signed-in user's password without an email round-trip. The current password is
  * re-checked first, so a hijacked or forgotten-open session alone can't lock the owner out.
  */
+/** Checks a password on a throwaway client so the cookie session is untouched, then revokes that check session. */
+async function passwordMatches(email: string, password: string): Promise<boolean> {
+  const env = publicEnv();
+  const check = createClient(env.url, env.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const verified = await check.auth.signInWithPassword({ email, password });
+  if (verified.error) return false;
+  await check.auth.signOut({ scope: "local" });
+  return true;
+}
+
 export async function changePassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = passwordChange.safeParse({
     current: formData.get("current"),
@@ -121,14 +134,7 @@ export async function changePassword(_prev: AuthFormState, formData: FormData): 
   const email = userData.user?.email;
   if (userError || !email) return { error: "Sesija je istekla. Prijavi se ponovno." };
 
-  // Verify on a throwaway client so the cookie session is untouched, then revoke that check session.
-  const env = publicEnv();
-  const check = createClient(env.url, env.publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-  const verified = await check.auth.signInWithPassword({ email, password: parsed.data.current });
-  if (verified.error) return { error: "Trenutna lozinka nije točna." };
-  await check.auth.signOut({ scope: "local" });
+  if (!(await passwordMatches(email, parsed.data.current))) return { error: "Trenutna lozinka nije točna." };
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.next });
   if (error) {
@@ -178,4 +184,31 @@ export async function setNewPassword(_prev: AuthFormState, formData: FormData): 
     return { error: "Promjena nije uspjela. Pokušaj ponovno." };
   }
   redirect("/");
+}
+
+const accountDeletion = z.object({
+  password: z.string().min(1, "Upiši lozinku."),
+  confirm: z.literal("on", { error: "Potvrdi da razumiješ da se brisanje ne može poništiti." }),
+});
+
+/** Deletes the signed-in account after re-checking the password, then signs out. */
+export async function deleteMyAccount(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = accountDeletion.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  const user = userData.user;
+  if (userError || !user?.email) return { error: "Sesija je istekla. Prijavi se ponovno." };
+  if (!(await passwordMatches(user.email, parsed.data.password))) return { error: "Lozinka nije točna." };
+
+  try {
+    await deleteAccount(user.id);
+  } catch (error) {
+    console.error("account deletion failed", error);
+    return { error: "Brisanje računa nije uspjelo. Pokušaj ponovno ili nam se javi emailom." };
+  }
+  // The auth user is gone; clearing the cookies locally is all that is left.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login?obrisan=1");
 }
