@@ -16,6 +16,7 @@ import { AvatarForm } from "./AvatarForm";
 import { DeleteAccountForm } from "./DeleteAccountForm";
 import { NameForm } from "./NameForm";
 import { PasswordForm } from "./PasswordForm";
+import { PushReminder } from "./PushReminder";
 
 export const metadata: Metadata = { title: "Profil – Do gola?" };
 
@@ -67,6 +68,7 @@ export default async function ProfilePage() {
         <span className="muted small">vježbaj bez utjecaja na bodove →</span>
       </Link>
       <Rules />
+      <PushReminder />
       <NameForm current={profile.name} />
       <AvatarForm id={profile.id} name={profile.name} src={profile.avatarUrl} />
       <PasswordForm hasPassword={user.hasPassword} email={user.email} />

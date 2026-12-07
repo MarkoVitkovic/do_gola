@@ -2,6 +2,7 @@ import "server-only";
 import { clearAvatar } from "./avatar";
 import { ensureOk } from "./errors";
 import { leaveAllLeagues } from "./league/service";
+import { removeAllPushSubscriptions } from "./push/service";
 import { supabaseAdmin } from "./supabase/admin";
 
 export const DELETED_PLAYER_NAME = "Obrisani igrač";
@@ -18,6 +19,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   await leaveAllLeagues(userId);
   ensureOk(await db.from("answer_reports").delete().eq("user_id", userId), "delete reports");
   await clearAvatar(userId);
+  await removeAllPushSubscriptions(userId);
   ensureOk(
     await db
       .from("profiles")

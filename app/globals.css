@@ -2604,3 +2604,20 @@ div.clarify {
 .coverage__bad {
   color: var(--danger);
 }
+
+.push-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.push-actions .button {
+  flex: 1 1 10rem;
+  width: auto;
+}
+
+.push-prompt {
+  display: grid;
+  gap: 0.75rem;
+  border-color: rgba(246, 195, 59, 0.45);
+}

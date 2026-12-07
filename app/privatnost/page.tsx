@@ -26,8 +26,12 @@ export default function PrivacyPage() {
           prijave odgovora.
         </li>
         <li>
-          <strong>Tehnički:</strong> kolačići za prijavu (sesija) i postavka zvuka spremljena u tvom pregledniku.
-          Ne koristimo kolačiće za oglase ni praćenje.
+          <strong>Tehnički:</strong> kolačići za prijavu (sesija), kolačić demo utakmice i postavka zvuka spremljena
+          u tvom pregledniku. Ne koristimo kolačiće za oglase ni praćenje.
+        </li>
+        <li>
+          <strong>Obavijesti (ako ih uključiš):</strong> adresa za slanje obavijesti koju izda tvoj preglednik (Google,
+          Apple ili Mozilla) i datum zadnjeg podsjetnika. Brišemo je kad isključiš podsjetnik ili obrišeš račun.
         </li>
       </ul>
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LeaguesGlance } from "@/components/LeaguesGlance";
+import { PushPrompt } from "@/components/PushPrompt";
 import { MonthSummary } from "@/components/MonthSummary";
 import { Scoreboard } from "@/components/Scoreboard";
 import { formatDay } from "@/lib/day";
@@ -43,6 +44,7 @@ export function Finished({ view }: { readonly view: FinishedView }) {
       {view.demo ? <DemoOutro /> : null}
       <MatchFlow history={history} />
       <DuelCard mine={state} benchmark={benchmark} />
+      {view.demo ? null : <PushPrompt />}
       <StandingCard insights={insights} />
       {view.demo ? null : <ShareCard view={view} />}
       <section aria-labelledby="moves-title">

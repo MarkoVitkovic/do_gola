@@ -122,6 +122,16 @@ export type LeagueSeasonRow = {
   created_at: string;
 };
 
+export type PushSubscriptionRow = {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: string;
+  last_sent_on: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -134,6 +144,7 @@ export type Database = {
       league_members: Table<LeagueMemberRow, "league_id" | "user_id">;
       fixtures: Table<FixtureRow, "league_id" | "day" | "round" | "home_id">;
       league_seasons: Table<LeagueSeasonRow, "league_id" | "number" | "start_day" | "end_day">;
+      push_subscriptions: Table<PushSubscriptionRow, "user_id" | "endpoint" | "p256dh" | "auth">;
       answer_reports: Table<
         AnswerReportRow,
         "user_id" | "match_id" | "category_id" | "slot" | "raw_answer" | "normalized"

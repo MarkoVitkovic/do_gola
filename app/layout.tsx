@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Footer } from "@/components/Footer";
+import { PushKeepAlive } from "@/components/PushKeepAlive";
 import { getSessionUser } from "@/lib/auth";
 import { formatDay } from "@/lib/day";
 import { loadProfile } from "@/lib/profile";
@@ -90,6 +91,7 @@ async function Nav() {
     <nav className="nav" aria-label="Glavna navigacija">
       {user ? (
         <>
+          <PushKeepAlive />
           {profile?.isAdmin ? <Link href="/admin">Admin</Link> : null}
           <Link href="/arhiva">Arhiva</Link>
           <Link href="/lige">Lige</Link>
