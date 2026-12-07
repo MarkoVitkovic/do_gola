@@ -28,6 +28,12 @@ export default async function HomePage() {
     <>
       <MonthSummary month={glance.month} streak={glance.streak} />
       <LeaguesGlance leagues={glance.leagues} />
+      <Link href="/arhiva" className="panel archive-link">
+        <span>
+          <span aria-hidden="true">📅</span> Prethodni dani
+        </span>
+        <span className="muted small">pitanja i svi odgovori →</span>
+      </Link>
       <Rules />
     </>
   );

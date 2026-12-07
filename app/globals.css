@@ -2306,3 +2306,153 @@ div.clarify {
   margin: 0.9rem 0 0;
 }
 
+
+/* Past days (archive and league history) ------------------------------------------ */
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.history-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.25rem;
+  text-decoration: none;
+}
+
+.history-row:hover .history-row__day {
+  color: var(--amber);
+}
+
+.history-row__day {
+  font-weight: 600;
+}
+
+.history-row__score {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.history-row__mine {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.day-answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.day-q {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  transition: border-color 0.15s;
+}
+
+.day-q:hover,
+.day-q[open] {
+  border-color: var(--line-strong);
+}
+
+.day-q__summary {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem 1.1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.day-q__summary::-webkit-details-marker {
+  display: none;
+}
+
+.day-q__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.day-q__slot {
+  color: var(--amber);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.day-q__count {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.day-q__count::after {
+  content: " ▾";
+  font-size: 0.7rem;
+}
+
+.day-q[open] .day-q__count::after {
+  content: " ▴";
+}
+
+.day-q__prompt {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.day-q__mine {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.day-q__mine strong {
+  color: var(--ink);
+}
+
+.day-q__body {
+  padding: 0 1.1rem 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+
+.day-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.day-nav a {
+  color: var(--amber);
+  text-decoration: none;
+}
+
+.archive-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.archive-link:hover {
+  border-color: var(--amber);
+}

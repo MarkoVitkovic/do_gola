@@ -6,7 +6,8 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 
 - [x] Reset lozinke preko maila: link za reset (kod)
 - [x] Reset lozinke: SMTP i predložak maila u Supabaseu (`supabase/templates/reset-password.html`)
-- [ ] Liga: pregled prethodnih dana: odigrana kola s rezultatima svih dvoboja, uz pitanja tog dana i sve točne odgovore (koliko je igrača dalo koji, metri). Samo pregled, bez igranja propuštenih dana
+- [x] Liga: pregled prethodnih dana: odigrana kola s rezultatima svih dvoboja, uz pitanja tog dana i sve točne odgovore (koliko je igrača dalo koji, metri). Samo pregled, bez igranja propuštenih dana
+- [x] Arhiva za sve (`/arhiva`, link na početnoj): pitanja i svi odgovori proteklih dana, s tvojim rezultatom
 
 ## Sada (dogovoreno)
 

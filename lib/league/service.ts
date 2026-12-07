@@ -2,6 +2,8 @@ import "server-only";
 import { addDays, gameDay } from "../day";
 import { AppError, ensure, ensureMaybe, ensureOk, fetchAll } from "../errors";
 import { finishWithTimeouts, type Half, type MatchState } from "../game/engine";
+import { loadDayAnswers } from "../game/day-answers";
+import type { CategoryInsight } from "../game/insights";
 import { compareScores, type Result, type Score } from "../game/result";
 import { type AdminClient, supabaseAdmin } from "../supabase/admin";
 import type { AbsenceRuleEnum, FixtureRow, LeagueRow, MatchRow } from "../supabase/database.types";
@@ -25,7 +27,7 @@ import {
   teamCategories,
   type TeamMove,
 } from "./insights";
-import { buildStandings, type StandingRow } from "./standings";
+import { buildStandings, scoreFixture, type StandingRow } from "./standings";
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const UNIQUE_VIOLATION = "23505";
@@ -544,8 +546,20 @@ async function loadTeamDay(
   finishedMatches: readonly { readonly id: string; readonly user_id: string }[],
   nameOf: (id: string) => string,
 ): Promise<TeamDay> {
-  const ownerOf = new Map(finishedMatches.map((m) => [m.id, m.user_id]));
+  const teamMoves = await loadTeamMoves(db, today, finishedMatches, nameOf);
+  return { status: "open", categories: teamCategories(teamMoves), awards: computeAwards(teamMoves) };
+}
+
+/** Every answered move of the given matches of `day`, labelled for the team views. */
+async function loadTeamMoves(
+  db: AdminClient,
+  day: string,
+  matches: readonly { readonly id: string; readonly user_id: string }[],
+  nameOf: (id: string) => string,
+): Promise<TeamMove[]> {
+  const ownerOf = new Map(matches.map((m) => [m.id, m.user_id]));
   const matchIds = [...ownerOf.keys()];
+  if (matchIds.length === 0) return [];
 
   const [moveRows, categoryRows] = await Promise.all([
     db
@@ -553,7 +567,7 @@ async function loadTeamDay(
       .select("match_id, slot, outcome, meters, share, answer_id, raw_answer, served_at, answered_at")
       .in("match_id", matchIds)
       .not("answered_at", "is", null),
-    db.from("categories").select("slot, prompt").eq("day", today),
+    db.from("categories").select("slot, prompt").eq("day", day),
   ]);
   const moves = ensure(moveRows, "load team moves");
   const prompts = new Map(ensure(categoryRows, "load team categories").map((c) => [c.slot, c.prompt]));
@@ -585,7 +599,7 @@ async function loadTeamDay(
     ];
   });
 
-  return { status: "open", categories: teamCategories(teamMoves), awards: computeAwards(teamMoves) };
+  return teamMoves;
 }
 
 export interface LeagueCard extends LeagueSummary {
@@ -644,5 +658,168 @@ export async function getInvitePreview(userId: string, rawCode: string): Promise
     status: league.status,
     isMember: ids.includes(userId),
     full: ids.length >= LEAGUE_MAX_PLAYERS,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Past days. Only days before today: today's answers stay hidden until the day is over.
+
+export interface HistoryDay {
+  readonly day: string;
+  readonly season: number;
+  readonly round: number;
+  /** The viewer's own fixture that day; null if they weren't scheduled (e.g. joined later). */
+  readonly mine: {
+    readonly opponentName: string;
+    readonly my: Score | null;
+    readonly their: Score | null;
+    readonly result: Result;
+  } | null;
+}
+
+export interface LeagueHistory {
+  readonly league: LeagueRow;
+  /** Newest first. */
+  readonly days: readonly HistoryDay[];
+}
+
+export interface PastFixture {
+  readonly homeId: string;
+  readonly awayId: string | null;
+  readonly homeName: string;
+  readonly awayName: string;
+  /** null = did not play that day. */
+  readonly home: Score | null;
+  readonly away: Score | null;
+  readonly homeResult: Result;
+  readonly involvesMe: boolean;
+}
+
+export interface LeagueDayView {
+  readonly league: LeagueRow;
+  readonly day: string;
+  readonly season: number;
+  readonly round: number;
+  readonly previousDay: string | null;
+  readonly nextDay: string | null;
+  readonly fixtures: readonly PastFixture[];
+  readonly team: readonly TeamCategory[];
+  readonly awards: Awards;
+  readonly answers: readonly CategoryInsight[];
+}
+
+interface MemberContext {
+  readonly db: AdminClient;
+  readonly league: LeagueRow;
+  readonly ids: readonly string[];
+  readonly nameOf: (id: string | null) => string;
+}
+
+/** The league, its members and a name lookup; null unless the viewer is a member. */
+async function memberContext(userId: string, leagueId: string): Promise<MemberContext | null> {
+  const db = supabaseAdmin();
+  const league = ensureMaybe(await db.from("leagues").select("*").eq("id", leagueId).maybeSingle(), "load league");
+  if (!league) return null;
+  const ids = await memberIds(db, leagueId);
+  if (!ids.includes(userId)) return null;
+  const profiles = ensure(await db.from("profiles").select("id, display_name").in("id", ids), "load profiles");
+  const names = new Map(profiles.map((p) => [p.id, p.display_name]));
+  const nameOf = (id: string | null): string =>
+    id === null ? "Prosječni igrač dana" : (names.get(id) ?? "Bivši igrač");
+  return { db, league, ids, nameOf };
+}
+
+export async function getLeagueHistory(userId: string, leagueId: string): Promise<LeagueHistory | null> {
+  const ctx = await memberContext(userId, leagueId);
+  if (!ctx) return null;
+  const { db, league, ids, nameOf } = ctx;
+  const today = gameDay();
+  if (!league.season_start || league.season_start >= today) return { league, days: [] };
+
+  const data = await loadWindow(db, league.id, ids, league.season_start, addDays(today, -1));
+  const completed = completedFixtures(data.fixtures, data.matchBy, data.benchmarks, today);
+  const roundOf = new Map(data.fixtures.map((f) => [f.day, f.round]));
+  const start = league.season_start;
+
+  const byDay = new Map<string, HistoryDay>();
+  for (const day of new Set(completed.map((f) => f.day))) {
+    byDay.set(day, { day, season: seasonWindow(start, day).number, round: roundOf.get(day) ?? 0, mine: null });
+  }
+  for (const fixture of completed) {
+    const isHome = fixture.homeId === userId;
+    if (!isHome && fixture.awayId !== userId) continue;
+    const outcome = scoreFixture(fixture, league.absence_rule);
+    const side = isHome ? outcome.home : outcome.away;
+    const entry = byDay.get(fixture.day);
+    if (!entry || !side) continue;
+    byDay.set(fixture.day, {
+      ...entry,
+      mine: {
+        opponentName: nameOf(isHome ? fixture.awayId : fixture.homeId),
+        my: isHome ? fixture.home : fixture.away,
+        their: isHome ? fixture.away : fixture.home,
+        result: side.result,
+      },
+    });
+  }
+  return { league, days: [...byDay.values()].sort((a, b) => b.day.localeCompare(a.day)) };
+}
+
+export async function getLeagueDay(userId: string, leagueId: string, day: string): Promise<LeagueDayView | null> {
+  const ctx = await memberContext(userId, leagueId);
+  if (!ctx) return null;
+  const { db, league, ids, nameOf } = ctx;
+  const today = gameDay();
+  // Spoiler guard: never today or later, and nothing before the league started.
+  if (!league.season_start || day < league.season_start || day >= today) return null;
+
+  const [data, dayRows] = await Promise.all([
+    loadWindow(db, league.id, ids, day, day),
+    fetchAll(
+      (lo, hi) => db.from("fixtures").select("day").eq("league_id", league.id).lt("day", today).order("day").range(lo, hi),
+      "load fixture days",
+    ),
+  ]);
+  if (data.fixtures.length === 0) return null;
+
+  const fixtures: PastFixture[] = completedFixtures(data.fixtures, data.matchBy, data.benchmarks, today)
+    .map((f) => ({
+      homeId: f.homeId,
+      awayId: f.awayId,
+      homeName: nameOf(f.homeId),
+      awayName: nameOf(f.awayId),
+      home: f.home,
+      away: f.away,
+      homeResult: scoreFixture(f, league.absence_rule).home.result,
+      involvesMe: f.homeId === userId || f.awayId === userId,
+    }))
+    .sort((a, b) => Number(b.involvesMe) - Number(a.involvesMe));
+
+  const days = [...new Set(dayRows.map((r) => r.day))];
+  const index = days.indexOf(day);
+
+  // Every member's moves of that day, finished or abandoned.
+  const dayMatches = [...data.matchBy.values()].filter((m) => m.day === day);
+  const teamMoves = await loadTeamMoves(db, day, dayMatches, nameOf);
+
+  return {
+    league,
+    day,
+    season: seasonWindow(league.season_start, day).number,
+    round: data.fixtures[0]?.round ?? 0,
+    previousDay: index > 0 ? (days[index - 1] ?? null) : null,
+    nextDay: index >= 0 && index < days.length - 1 ? (days[index + 1] ?? null) : null,
+    fixtures,
+    team: teamCategories(teamMoves),
+    awards: computeAwards(teamMoves),
+    answers: await loadDayAnswers(
+      db,
+      day,
+      new Map(
+        teamMoves
+          .filter((m) => m.playerId === userId && m.answerLabel !== null)
+          .map((m) => [m.slot, m.answerLabel as string]),
+      ),
+    ),
   };
 }
