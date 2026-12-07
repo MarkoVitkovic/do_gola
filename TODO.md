@@ -41,6 +41,7 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 ## Mehanika (za razmisliti, odlučiti na podacima)
 
 - [ ] Izmjeriti nakon 1–2 tjedna: prosjek golova, udio remija i 0:0 (cilj 2–4 gola, < 25 % remija)
+- [ ] Previše odgovora donosi 50 m i izravan gol, čak i poznati igrači. Smanjiti (npr. stroži prag za < 1 %, jači Bayesov prior dok je igrača malo, minimalan broj igrača dana prije izravnog gola)
 - [ ] Šut iz daljine: s ≤ 30 m vrlo rijedak odgovor je izravno gol
 - [ ] Višak metara nakon gola prenosi se u sljedeći napad
 - [ ] Bonus za brzinu: pomaknuti granice (npr. 8 s / 15 s) ili ukinuti
@@ -67,3 +68,4 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 - [ ] Javne lige s ulaskom i ispadanjem
 - [ ] Dnevni „izazov” tjedna ili tematski tjedni
 - [ ] Postignuća (prvi „solo prodor”, hat-trick i slično)
+- [ ] Ručni prior rijetkosti: izvoz odgovora po kategoriji, ručno upisani očekivani postoci, uvoz natrag kao Bayesov prior (`category_answers.prior_share`). Pazi: vlasnik ne smije vidjeti buduće setove, pa samo za već odigrane dane ili preko drugog admina
