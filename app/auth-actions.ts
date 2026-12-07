@@ -187,20 +187,30 @@ export async function setNewPassword(_prev: AuthFormState, formData: FormData): 
 }
 
 const accountDeletion = z.object({
-  password: z.string().min(1, "Upiši lozinku."),
+  secret: z.string().trim().min(1, "Upiši lozinku ili email."),
   confirm: z.literal("on", { error: "Potvrdi da razumiješ da se brisanje ne može poništiti." }),
 });
 
-/** Deletes the signed-in account after re-checking the password, then signs out. */
+/**
+ * Deletes the signed-in account, then signs out. Accounts with a password confirm with it;
+ * Google-only accounts have none, so they confirm by typing their email address.
+ */
 export async function deleteMyAccount(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
-  const parsed = accountDeletion.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
+  const parsed = accountDeletion.safeParse({ secret: formData.get("secret"), confirm: formData.get("confirm") });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
 
   const supabase = await createSupabaseServerClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
   const user = userData.user;
   if (userError || !user?.email) return { error: "Sesija je istekla. Prijavi se ponovno." };
-  if (!(await passwordMatches(user.email, parsed.data.password))) return { error: "Lozinka nije točna." };
+
+  const providers: unknown = user.app_metadata.providers;
+  const hasPassword = Array.isArray(providers) && providers.includes("email");
+  if (hasPassword) {
+    if (!(await passwordMatches(user.email, parsed.data.secret))) return { error: "Lozinka nije točna." };
+  } else if (parsed.data.secret.toLowerCase() !== user.email.toLowerCase()) {
+    return { error: "Email se ne podudara s tvojim računom." };
+  }
 
   try {
     await deleteAccount(user.id);

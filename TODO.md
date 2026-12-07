@@ -27,7 +27,7 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 
 - [x] Upozorenje ako nema seta za sutra + rezervni set (mehanizam; sam rezervni set još treba pripremiti i uvesti)
 - [x] Vlastiti SMTP za Supabase Auth
-- [ ] Uključiti Google prijavu
+- [x] Uključiti Google prijavu (`NEXT_PUBLIC_GOOGLE_AUTH=1`)
 
 ## Za zadržavanje igrača
 

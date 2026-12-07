@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { type AuthFormState, deleteMyAccount } from "../auth-actions";
 
-export function DeleteAccountForm() {
+export function DeleteAccountForm({ hasPassword }: { readonly hasPassword: boolean }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(deleteMyAccount, {});
 
   return (
@@ -16,10 +16,17 @@ export function DeleteAccountForm() {
             osnovao preuzima sljedeći član. Odigrane utakmice ostaju anonimno, pod imenom „Obrisani igrač”, da
             ostalima ne nestanu rezultati. <strong>Ovo se ne može poništiti.</strong>
           </p>
-          <div className="field">
-            <label htmlFor="delete-password">Lozinka</label>
-            <input id="delete-password" name="password" type="password" autoComplete="current-password" required />
-          </div>
+          {hasPassword ? (
+            <div className="field">
+              <label htmlFor="delete-secret">Lozinka</label>
+              <input id="delete-secret" name="secret" type="password" autoComplete="current-password" required />
+            </div>
+          ) : (
+            <div className="field">
+              <label htmlFor="delete-secret">Za potvrdu upiši svoju email adresu</label>
+              <input id="delete-secret" name="secret" type="email" autoComplete="off" required />
+            </div>
+          )}
           <label className="check">
             <input type="checkbox" name="confirm" required /> Razumijem, obriši moj račun zauvijek.
           </label>

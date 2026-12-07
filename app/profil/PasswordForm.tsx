@@ -1,9 +1,46 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { type AuthFormState, changePassword } from "../auth-actions";
+import { type AuthFormState, changePassword, requestPasswordReset } from "../auth-actions";
 
-export function PasswordForm() {
+export function PasswordForm({ hasPassword, email }: { readonly hasPassword: boolean; readonly email: string | null }) {
+  if (!hasPassword) return <SetPasswordByEmail email={email} />;
+  return <ChangePassword />;
+}
+
+/** Google-only accounts have no current password: the reset link proves the email instead. */
+function SetPasswordByEmail({ email }: { readonly email: string | null }) {
+  const [state, action, pending] = useActionState<AuthFormState, FormData>(requestPasswordReset, {});
+  return (
+    <section className="panel" aria-labelledby="password-title">
+      <details className="rules__item">
+        <summary id="password-title">Lozinka</summary>
+        <form action={action} className="stack-sm" style={{ marginTop: "0.75rem" }}>
+          <p className="small" style={{ margin: 0 }}>
+            Prijavljuješ se Googleom pa nemaš lozinku. Ako želiš ulaziti i emailom, poslat ćemo ti link za postavljanje
+            lozinke{email ? ` na ${email}` : ""}.
+          </p>
+          <input type="hidden" name="email" value={email ?? ""} />
+          <button type="submit" className="button" disabled={pending || !email}>
+            {pending ? "Šaljem…" : "Pošalji link"}
+          </button>
+          {state.error ? (
+            <p className="form-error" role="alert">
+              {state.error}
+            </p>
+          ) : null}
+          {state.notice ? (
+            <p className="form-note" role="status">
+              {state.notice}
+            </p>
+          ) : null}
+        </form>
+      </details>
+    </section>
+  );
+}
+
+function ChangePassword() {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(changePassword, {});
   const formRef = useRef<HTMLFormElement>(null);
 

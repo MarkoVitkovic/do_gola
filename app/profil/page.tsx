@@ -69,7 +69,7 @@ export default async function ProfilePage() {
       <Rules />
       <NameForm current={profile.name} />
       <AvatarForm id={profile.id} name={profile.name} src={profile.avatarUrl} />
-      <PasswordForm />
+      <PasswordForm hasPassword={user.hasPassword} email={user.email} />
 
       <form action={signOut}>
         <button type="submit" className="button button--quiet">
@@ -77,7 +77,7 @@ export default async function ProfilePage() {
         </button>
       </form>
 
-      <DeleteAccountForm />
+      <DeleteAccountForm hasPassword={user.hasPassword} />
     </div>
   );
 }

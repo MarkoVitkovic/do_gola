@@ -11,8 +11,8 @@ import {
 
 type Mode = "signin" | "signup" | "reset";
 
-/** Google sign-in is wired up but the OAuth provider isn't configured in Supabase yet. Flip to re-enable. */
-const GOOGLE_ENABLED = false;
+/** On once the Google provider is configured in that environment's Supabase project. */
+const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
 
 export function LoginForms({ next }: { readonly next: string }) {
   const [mode, setMode] = useState<Mode>("signin");
