@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import type { Database } from "./lib/supabase/database.types";
 
-const PROTECTED_PREFIXES = ["/igra", "/lige", "/profil", "/admin", "/arhiva"];
+const PROTECTED_PREFIXES = ["/igra", "/lige", "/profil", "/admin", "/arhiva", "/statistika"];
 
 /** Refreshes the Supabase session cookie on every request and guards the signed-in area. */
 export async function proxy(request: NextRequest) {

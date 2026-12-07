@@ -87,14 +87,33 @@ p {
   padding: 0 1rem calc(2.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Most pages are a narrow column; pages wrapped in .wide (leagues) use the full shell. */
+/* Every page uses the full shell width; short forms (login) opt into .narrow. */
 .shell main {
-  max-width: 36rem;
   margin: 0 auto;
 }
 
-.shell main:has(> .wide) {
-  max-width: none;
+.narrow {
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+/* On wide screens the pitch would push the question below the fold. */
+.pitch {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.profile-forms {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 52rem) {
+  .profile-forms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .topbar {
@@ -2239,7 +2258,6 @@ div.clarify {
 /* Footer and legal pages ----------------------------------------------------------- */
 
 .footer {
-  max-width: 36rem;
   margin: 3rem auto 0;
   padding-top: 1.25rem;
   border-top: 1px solid var(--line);
@@ -2659,3 +2677,107 @@ div.clarify {
   height: 20px;
   flex: none;
 }
+
+/* Player statistics ------------------------------------------------------- */
+
+.stats-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 52rem) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tiles--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 30rem) {
+  .tiles--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat-bars {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.stat-bars li {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 11rem) 1fr 2.6rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.stat-bars__track {
+  height: 0.55rem;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.stat-bars__fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--grass);
+}
+
+.stat-bars__value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.rarest {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rarest;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.rarest li {
+  counter-increment: rarest;
+  display: grid;
+  grid-template-columns: 1.4rem 1fr auto;
+  column-gap: 0.5rem;
+  row-gap: 0.1rem;
+  align-items: baseline;
+}
+
+.rarest li::before {
+  content: counter(rarest);
+  grid-row: span 2;
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.rarest__answer {
+  font-weight: 700;
+}
+
+.rarest__meta {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--amber);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rarest li > .muted {
+  grid-column: 2 / -1;
+}
+

@@ -67,6 +67,12 @@ export default async function ProfilePage() {
       <MonthSummary month={glance.month} streak={glance.streak} />
       <LeaguesGlance leagues={glance.leagues} />
       {reports.length > 0 ? <MyReports reports={reports} /> : null}
+      <Link href="/statistika" className="panel archive-link">
+        <span>
+          <span aria-hidden="true">📊</span> Statistika
+        </span>
+        <span className="muted small">povijest, metri, najrjeđi pogoci →</span>
+      </Link>
       <Link href="/demo" className="panel archive-link">
         <span>
           <span aria-hidden="true">🎮</span> Demo utakmica
@@ -74,10 +80,12 @@ export default async function ProfilePage() {
         <span className="muted small">vježbaj bez utjecaja na bodove →</span>
       </Link>
       <Rules />
-      <PushReminder />
-      <NameForm current={profile.name} />
-      <AvatarForm id={profile.id} name={profile.name} src={profile.avatarUrl} />
-      <PasswordForm hasPassword={user.hasPassword} email={user.email} />
+      <div className="profile-forms">
+        <NameForm current={profile.name} />
+        <AvatarForm id={profile.id} name={profile.name} src={profile.avatarUrl} />
+        <PasswordForm hasPassword={user.hasPassword} email={user.email} />
+        <PushReminder />
+      </div>
 
       <form action={signOut}>
         <button type="submit" className="button button--quiet">

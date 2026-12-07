@@ -22,7 +22,7 @@ export default async function LoginPage({ searchParams }: Props) {
   if (await getSessionUser()) redirect(target);
 
   return (
-    <div className="stack">
+    <div className="stack narrow">
       <h1>Uđi na teren</h1>
       <p className="muted">Za igru, statistiku i lige treba ti račun.</p>
       {error && ERRORS[error] ? <p className="form-error">{ERRORS[error]}</p> : null}
