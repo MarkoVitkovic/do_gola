@@ -191,6 +191,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      promote_reserve_set: {
+        Args: { p_day: string };
+        Returns: boolean;
+      };
       is_league_member: {
         Args: { p_league_id: string };
         Returns: boolean;

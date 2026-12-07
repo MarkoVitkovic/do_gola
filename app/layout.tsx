@@ -5,7 +5,9 @@ import { type ReactNode, Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Footer } from "@/components/Footer";
 import { getSessionUser } from "@/lib/auth";
+import { formatDay } from "@/lib/day";
 import { loadProfile } from "@/lib/profile";
+import { loadSetWarning } from "@/lib/sets";
 import "./globals.css";
 
 const barlow = Barlow({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], variable: "--font-barlow" });
@@ -69,6 +71,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Nav />
             </Suspense>
           </header>
+          <Suspense fallback={null}>
+            <AdminSetBanner />
+          </Suspense>
           <main>{children}</main>
           <Footer />
         </div>
@@ -85,7 +90,7 @@ async function Nav() {
     <nav className="nav" aria-label="Glavna navigacija">
       {user ? (
         <>
-          {profile?.isAdmin ? <Link href="/admin/prijave">Admin</Link> : null}
+          {profile?.isAdmin ? <Link href="/admin">Admin</Link> : null}
           <Link href="/arhiva">Arhiva</Link>
           <Link href="/lige">Lige</Link>
           {profile ? (
@@ -104,5 +109,24 @@ async function Nav() {
         <Link href="/login">Prijava</Link>
       )}
     </nav>
+  );
+}
+
+/** Admins only: the game goes dark at midnight if tomorrow has no set and no reserve. */
+async function AdminSetBanner() {
+  const user = await getSessionUser();
+  const profile = user ? await loadProfile(user.id) : null;
+  if (!profile?.isAdmin) return null;
+  const warning = await loadSetWarning();
+  if (!warning) return null;
+
+  const covered = warning.reserves > 0;
+  return (
+    <Link href="/admin" className={`set-banner${covered ? "" : " set-banner--danger"}`} role="alert">
+      ⚠ Za sutra ({formatDay(warning.tomorrow)}) nema seta.{" "}
+      {covered
+        ? `Ako ga ne uvezeš, igra će uzeti rezervni (spremno: ${warning.reserves}).`
+        : "Nema ni rezervnog: sutra neće biti utakmice."}
+    </Link>
   );
 }

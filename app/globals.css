@@ -2549,3 +2549,58 @@ div.clarify {
   flex: 1 1 9rem;
   width: auto;
 }
+
+/* Admin: set coverage */
+
+.set-banner {
+  display: block;
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: rgba(246, 195, 59, 0.12);
+  border: 1px solid rgba(246, 195, 59, 0.45);
+  color: var(--amber);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.set-banner--danger {
+  background: rgba(240, 100, 111, 0.12);
+  border-color: rgba(240, 100, 111, 0.5);
+  color: var(--danger);
+}
+
+.coverage {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.4rem;
+}
+
+.coverage__day {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.coverage__day--ok span:last-child {
+  color: var(--success);
+}
+
+.coverage__day--missing,
+.coverage__day--partial {
+  border-color: rgba(240, 100, 111, 0.5);
+}
+
+.coverage__day--missing span:last-child,
+.coverage__day--partial span:last-child,
+.coverage__bad {
+  color: var(--danger);
+}

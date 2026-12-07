@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { gameDay, isIsoDay } from "../day";
 import { ensure } from "../errors";
+import { RESERVE_LAST_DAY } from "../reserve";
 import { type AdminClient, supabaseAdmin } from "../supabase/admin";
 import {
   ANSWER_WINDOW_MS,
@@ -101,11 +102,11 @@ export function decodeDemo(value: string | undefined): DemoState | null {
 export async function resolveDemoDay(db: AdminClient = supabaseAdmin()): Promise<string | null> {
   const today = gameDay();
   const configured = process.env.DEMO_DAY;
-  if (configured && isIsoDay(configured) && configured < today) {
+  if (configured && isIsoDay(configured) && configured > RESERVE_LAST_DAY && configured < today) {
     if (isSetComplete(await loadCategories(db, configured))) return configured;
   }
   const first = ensure(
-    await db.from("categories").select("day").eq("slot", TOTAL_SLOTS).lt("day", today).order("day").limit(1),
+    await db.from("categories").select("day").eq("slot", TOTAL_SLOTS).gt("day", RESERVE_LAST_DAY).lt("day", today).order("day").limit(1),
     "find demo day",
   )[0];
   if (!first) return null;

@@ -1,6 +1,7 @@
 /**
- * Uvoz dnevnog seta: npm run import-day -- <putanja.json> [YYYY-MM-DD]
+ * Uvoz dnevnog seta: npm run import-day -- <putanja.json> [YYYY-MM-DD | rezerva]
  * Datum iz argumenta ima prednost pred "day" u datoteci (korisno za testiranje).
+ * "rezerva" sprema set kao rezervni: igra ga sama uzme za dan koji nema svoj set.
  * Set se ne može zamijeniti nakon što je netko odigrao taj dan.
  */
 import { readFile } from "node:fs/promises";
@@ -8,6 +9,8 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { isIsoDay } from "../lib/day";
 import { normalizeAnswer } from "../lib/game/matching";
+import { addDays } from "../lib/day";
+import { isReserveDay, RESERVE_FIRST_DAY, RESERVE_LAST_DAY } from "../lib/reserve";
 import type { Database } from "../lib/supabase/database.types";
 
 const answerSchema = z.object({
@@ -31,11 +34,10 @@ const daySchema = z.object({
 
 async function main(): Promise<void> {
   const [file, dayArg] = process.argv.slice(2);
-  if (!file) throw new Error("Upotreba: npm run import-day -- <putanja.json> [YYYY-MM-DD]");
+  if (!file) throw new Error("Upotreba: npm run import-day -- <putanja.json> [YYYY-MM-DD | rezerva]");
 
   const parsed = daySchema.parse(JSON.parse(await readFile(file, "utf8")));
-  const day = dayArg ?? parsed.day;
-  if (!day || !isIsoDay(day)) throw new Error("Nedostaje ispravan datum (u datoteci ili kao argument).");
+  const asReserve = dayArg === "rezerva";
 
   const slots = new Set(parsed.categories.map((c) => c.slot));
   if (slots.size !== 10) throw new Error("Slotovi 1–10 moraju se pojaviti točno jednom.");
@@ -44,6 +46,10 @@ async function main(): Promise<void> {
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new Error("Nedostaju NEXT_PUBLIC_SUPABASE_URL i SUPABASE_SECRET_KEY u .env.local");
   const db = createClient<Database>(url, key, { auth: { persistSession: false } });
+
+  const day = asReserve ? await freeReserveDay(db) : (dayArg ?? parsed.day);
+  if (!day || !isIsoDay(day)) throw new Error("Nedostaje ispravan datum (u datoteci ili kao argument).");
+  if (!asReserve && isReserveDay(day)) throw new Error("Dani u 1900. su rezervirani za rezervne setove; koristi \"rezerva\".");
 
   const played = await db.from("matches").select("id", { count: "exact", head: true }).eq("day", day);
   if (played.error) throw new Error(played.error.message);
@@ -77,7 +83,29 @@ async function main(): Promise<void> {
   }
 
   // Deliberately prints no prompts or answers, so whoever runs the import can still play.
-  console.log(`Uvezen set za ${day}: 10 kategorija.`);
+  if (asReserve) {
+    const total = await reserveDays(db);
+    console.log(`Uvezen rezervni set: 10 kategorija. Rezervnih setova ukupno: ${total.length}.`);
+  } else {
+    console.log(`Uvezen set za ${day}: 10 kategorija.`);
+  }
+}
+
+type Db = ReturnType<typeof createClient<Database>>;
+
+async function reserveDays(db: Db): Promise<string[]> {
+  const rows = await db.from("categories").select("day").gte("day", RESERVE_FIRST_DAY).lte("day", RESERVE_LAST_DAY);
+  if (rows.error) throw new Error(rows.error.message);
+  return [...new Set(rows.data.map((r) => r.day))].sort();
+}
+
+/** The first parking day in 1900 that holds no reserve yet. */
+async function freeReserveDay(db: Db): Promise<string> {
+  const taken = new Set(await reserveDays(db));
+  for (let day = RESERVE_FIRST_DAY; day <= RESERVE_LAST_DAY; day = addDays(day, 1)) {
+    if (!taken.has(day)) return day;
+  }
+  throw new Error("Nema mjesta za nove rezervne setove.");
 }
 
 main().catch((error: unknown) => {

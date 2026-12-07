@@ -74,7 +74,9 @@ Vlasnik projekta igra igru i ne smije unaprijed znati setove ni točne odgovore.
 ## Naredbe
 
 - `npm run dev`, `npm run typecheck`, `npm test`
-- `npm run import-day -- <json> [YYYY-MM-DD]` – uvoz seta (ne ispisuje sadržaj)
+- `npm run import-day -- <json> [YYYY-MM-DD | rezerva]` – uvoz seta (ne ispisuje sadržaj). `rezerva` sprema
+  rezervni set na „parkirni” dan u 1900.; kad dan nema svoj set, prvi zahtjev ga premjesti na taj dan
+  (SQL `promote_reserve_set`). Upiti preko raspona dana moraju počinjati nakon `RESERVE_LAST_DAY`.
 
 ## Stil rada
 

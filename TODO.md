@@ -25,7 +25,7 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 
 ## Prvo
 
-- [ ] Upozorenje ako nema seta za sutra + jedan rezervni set
+- [x] Upozorenje ako nema seta za sutra + rezervni set (mehanizam; sam rezervni set još treba pripremiti i uvesti)
 - [x] Vlastiti SMTP za Supabase Auth
 - [ ] Uključiti Google prijavu
 
@@ -53,11 +53,12 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 ## Kvaliteta setova
 
 - [ ] Dodatna provjera postojećih setova (posebno liga i klubova) na izvorima
-- [ ] Siječanj 2.–16. (pauzirano do 9. 12.), zatim 17.–31.
+- [ ] Siječanj 2.–16. (pauzirano do 9. 12.) + jedan rezervni set (`import-day … rezerva`), zatim 17.–31.
 
 ## Za održavanje
 
 - [ ] Admin sučelje za setove: uvoz, pokrivenost po danima, zamjena kategorije (sadržaj skriven od vlasnika, drugi admin)
+- [ ] Admin: popis svih liga (ime, osnivač, broj igrača, status, sezona, zadnja aktivnost) s ulazom u pregled lige
 - [ ] Migracije preko Supabase CLI-ja
 - [ ] e2e test (Playwright) za cijelu utakmicu
 - [ ] Noćni posao (pg_cron) za tablice liga i prvake

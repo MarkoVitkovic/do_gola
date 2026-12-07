@@ -295,6 +295,23 @@ export function isSetComplete(categories: CategoryMap): boolean {
   return true;
 }
 
+/**
+ * Today's set. If nobody imported one, the oldest reserve set is moved onto today (once, atomically)
+ * so the game never goes dark. Only ever called for today: future days must stay empty until imported.
+ */
+async function todaysCategories(db: AdminClient, day: string): Promise<CategoryMap> {
+  const categories = await loadCategories(db, day);
+  if (isSetComplete(categories) || categories.size > 0) return categories;
+  const { data: promoted, error } = await db.rpc("promote_reserve_set", { p_day: day });
+  if (error) {
+    // Before migration 0008 the function doesn't exist; behave as "no set" rather than crash.
+    console.error("promote_reserve_set failed", error);
+    return categories;
+  }
+  if (promoted) console.warn(`No set for ${day}: promoted a reserve set.`);
+  return promoted ? loadCategories(db, day) : categories;
+}
+
 export type TodayStatus = "no_set" | "not_started" | "in_progress" | "finished";
 
 /**
@@ -304,7 +321,7 @@ export type TodayStatus = "no_set" | "not_started" | "in_progress" | "finished";
 export async function peekToday(userId: string): Promise<TodayStatus> {
   const db = supabaseAdmin();
   const day = gameDay();
-  const [categories, match] = await Promise.all([loadCategories(db, day), getMatch(db, userId, day)]);
+  const [categories, match] = await Promise.all([todaysCategories(db, day), getMatch(db, userId, day)]);
   if (!isSetComplete(categories)) return "no_set";
   if (!match) return "not_started";
   return match.status === "finished" ? "finished" : "in_progress";
@@ -313,7 +330,7 @@ export async function peekToday(userId: string): Promise<TodayStatus> {
 export async function loadGame(userId: string): Promise<GameView> {
   const db = supabaseAdmin();
   const day = gameDay();
-  const categories = await loadCategories(db, day);
+  const categories = await todaysCategories(db, day);
   if (!isSetComplete(categories)) return { status: "no_set", day };
 
   const match = await getOrCreateMatch(db, userId, day);

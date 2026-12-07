@@ -1,4 +1,5 @@
 import "server-only";
+import { RESERVE_LAST_DAY } from "./reserve";
 import { gameDay } from "./day";
 import { ensure, ensureMaybe, fetchAll } from "./errors";
 import { loadDayAnswers } from "./game/day-answers";
@@ -25,7 +26,7 @@ async function pastDays(): Promise<string[]> {
   const db = supabaseAdmin();
   const today = gameDay();
   const rows = await fetchAll(
-    (lo, hi) => db.from("categories").select("day").eq("slot", 1).lt("day", today).order("day", { ascending: false }).range(lo, hi),
+    (lo, hi) => db.from("categories").select("day").eq("slot", 1).gt("day", RESERVE_LAST_DAY).lt("day", today).order("day", { ascending: false }).range(lo, hi),
     "load archive days",
   );
   return rows.map((r) => r.day);
