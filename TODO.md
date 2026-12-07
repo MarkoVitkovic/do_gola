@@ -20,7 +20,7 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 - [x] Brisanje računa (potvrda lozinkom; anonimizacija: osobni podaci, članstva i prijave se brišu, utakmice ostaju kao „Obrisani igrač”)
 - [x] Liga: najviše 16 igrača (da dvokružni ciklus stane u sezonu od 30 dana)
 - [x] Demo utakmica: gumb „Demo” uvijek dostupan, uvijek isti fiksni set pitanja, može se igrati koliko god puta, ne ulazi u bodove, niz, lige ni statistiku
-- [ ] OG slika, ikone i manifest (link i „dodaj na početni zaslon” izgledaju kao aplikacija)
+- [x] OG slika, ikone i manifest (link i „dodaj na početni zaslon” izgledaju kao aplikacija)
 - [ ] `error.tsx` i `not-found.tsx` (lijepe stranice umjesto gole Next greške)
 
 ## Prvo

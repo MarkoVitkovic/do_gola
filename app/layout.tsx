@@ -20,9 +20,32 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains",
 });
 
+const DESCRIPTION = "Svaki dan 8 nogometnih kategorija. Što rjeđi odgovor, to bliže golu. Igraj sam ili u ligi s ekipom.";
+
 export const metadata: Metadata = {
+  // Absolute URLs for the og:image and twitter:image tags.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "Do gola? – dnevna nogometna kviz igra",
-  description: "Svaki dan 8 nogometnih kategorija. Što rjeđi odgovor, to bliže golu. Igraj sam ili u ligi s ekipom.",
+  description: DESCRIPTION,
+  applicationName: "Do gola?",
+  openGraph: {
+    type: "website",
+    siteName: "Do gola?",
+    locale: "hr_HR",
+    title: "Do gola? – dnevna nogometna kviz igra",
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Do gola? – dnevna nogometna kviz igra",
+    description: DESCRIPTION,
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Do gola?",
+    statusBarStyle: "black",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
