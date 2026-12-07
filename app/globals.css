@@ -2511,3 +2511,18 @@ div.clarify {
 .danger-zone .button--danger {
   margin-top: 0.9rem;
 }
+
+/* Demo match */
+
+.demo-start,
+.demo-outro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.demo-outro {
+  display: grid;
+  gap: 0.9rem;
+  border-color: var(--amber);
+}

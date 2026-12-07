@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LeaguesGlance } from "@/components/LeaguesGlance";
 import { MonthSummary } from "@/components/MonthSummary";
@@ -34,11 +35,16 @@ export function Finished({ view }: { readonly view: FinishedView }) {
 
   return (
     <div className="stack">
-      <Scoreboard goalsFor={state.goalsFor} goalsAgainst={state.goalsAgainst} meta="Kraj utakmice" />
+      <Scoreboard
+        goalsFor={state.goalsFor}
+        goalsAgainst={state.goalsAgainst}
+        meta={view.demo ? "Kraj demo utakmice" : "Kraj utakmice"}
+      />
+      {view.demo ? <DemoOutro /> : null}
       <MatchFlow history={history} />
       <DuelCard mine={state} benchmark={benchmark} />
       <StandingCard insights={insights} />
-      <ShareCard view={view} />
+      {view.demo ? null : <ShareCard view={view} />}
       <section aria-labelledby="moves-title">
         <h2 id="moves-title" className="section-title">
           Tvoji potezi
@@ -51,7 +57,7 @@ export function Finished({ view }: { readonly view: FinishedView }) {
         </ul>
       </section>
       <CrowdPanel categories={insights.categories} />
-      <GlanceFooter glance={glance} />
+      {view.demo ? null : <GlanceFooter glance={glance} />}
     </div>
   );
 }
@@ -305,5 +311,25 @@ function GlanceFooter({ glance }: { readonly glance: PlayerGlance }) {
       <MonthSummary month={glance.month} streak={glance.streak} />
       <LeaguesGlance leagues={glance.leagues} />
     </footer>
+  );
+}
+
+function DemoOutro() {
+  return (
+    <section className="panel demo-outro" aria-label="Demo utakmica">
+      <p style={{ margin: 0 }}>
+        Ovo je bila <strong>demo utakmica</strong> na pitanjima jednog prošlog dana. Ne ulazi u bodove, niz, lige ni
+        statistiku, a postoci su od igrača koji su taj dan igrali uživo.
+      </p>
+      <div className="demo-outro__actions">
+        {/* A full load shows the demo intro again, so the timer only starts on "Počni". */}
+        <a href="/demo" className="button button--quiet">
+          Igraj ponovno
+        </a>
+        <Link href="/" className="button">
+          Igraj današnju utakmicu
+        </Link>
+      </div>
+    </section>
   );
 }

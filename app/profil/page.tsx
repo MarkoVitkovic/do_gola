@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { LeaguesGlance } from "@/components/LeaguesGlance";
@@ -59,6 +60,12 @@ export default async function ProfilePage() {
       <MonthSummary month={glance.month} streak={glance.streak} />
       <LeaguesGlance leagues={glance.leagues} />
       {reports.length > 0 ? <MyReports reports={reports} /> : null}
+      <Link href="/demo" className="panel archive-link">
+        <span>
+          <span aria-hidden="true">🎮</span> Demo utakmica
+        </span>
+        <span className="muted small">vježbaj bez utjecaja na bodove →</span>
+      </Link>
       <Rules />
       <NameForm current={profile.name} />
       <AvatarForm id={profile.id} name={profile.name} src={profile.avatarUrl} />

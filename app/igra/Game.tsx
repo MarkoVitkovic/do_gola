@@ -7,7 +7,7 @@ import { Scoreboard } from "@/components/Scoreboard";
 import { formatDay } from "@/lib/day";
 import { ANSWER_WINDOW_MS, type MatchState } from "@/lib/game/engine";
 import { isSoundEnabled, playSound, setSoundEnabled, unlockSound } from "@/lib/sound";
-import type { GameView, MoveView } from "@/lib/game/view";
+import type { GameView, MoveView, SubmitResult } from "@/lib/game/view";
 import { loadGameAction, submitAnswerAction } from "./actions";
 import { Finished } from "./Finished";
 import { outcomeTitle, sharePercent } from "./format";
@@ -25,7 +25,21 @@ function progressLabel(state: MatchState, isStoppage: boolean): string {
   return `${state.half}. poluvrijeme, kategorija ${index} od 4`;
 }
 
-export function Game({ initialView }: { readonly initialView: GameView }) {
+export interface GameActions {
+  readonly load: () => Promise<GameView>;
+  readonly submit: (input: { slot: number; answer: string }) => Promise<SubmitResult>;
+}
+
+const DAILY: GameActions = { load: loadGameAction, submit: submitAnswerAction };
+
+export function Game({
+  initialView,
+  actions = DAILY,
+}: {
+  readonly initialView: GameView;
+  /** The demo plugs in its own cookie-backed actions; everything else is the daily match. */
+  readonly actions?: GameActions;
+}) {
   const [view, setView] = useState<GameView>(initialView);
   const [stage, setStage] = useState<Stage>({ kind: "question" });
   const [answer, setAnswer] = useState("");
@@ -67,7 +81,7 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
 
   const reload = useCallback(async () => {
     try {
-      const next = await loadGameAction();
+      const next = await actions.load();
       setView(next);
       // The final whistle changes server-rendered bits too (streak in the header).
       if (next.status === "finished") router.refresh();
@@ -77,7 +91,7 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
     } catch {
       setError("Veza je pukla. Osvježi stranicu, timer ostaje isti.");
     }
-  }, [router]);
+  }, [router, actions]);
 
   const submit = useCallback(
     async (value: string) => {
@@ -86,7 +100,7 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
       setStage({ kind: "submitting" });
 
       try {
-        const result = await submitAnswerAction({ slot: current.slot, answer: value });
+        const result = await actions.submit({ slot: current.slot, answer: value });
         if (result.ambiguous || result.confirm) {
           setAmbiguous(result.ambiguous === true);
           setConfirm(result.confirm ?? null);
@@ -111,7 +125,7 @@ export function Game({ initialView }: { readonly initialView: GameView }) {
         setError("Odgovor nije poslan. Pokušaj ponovno.");
       }
     },
-    [current, reload],
+    [current, reload, actions],
   );
 
   useEffect(() => {

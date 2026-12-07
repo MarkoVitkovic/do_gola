@@ -34,6 +34,7 @@ export default async function HomePage() {
       <MonthSummary month={glance.month} streak={glance.streak} />
       <LeaguesGlance leagues={glance.leagues} />
       <ArchiveLink />
+      <DemoLink />
       <Rules />
     </>
   );
@@ -69,6 +70,17 @@ function ArchiveLink() {
   );
 }
 
+function DemoLink() {
+  return (
+    <Link href="/demo" className="panel archive-link">
+      <span>
+        <span aria-hidden="true">🎮</span> Demo utakmica
+      </span>
+      <span className="muted small">uvijek ista pitanja, igraj koliko želiš →</span>
+    </Link>
+  );
+}
+
 function Landing() {
   return (
     <div className="stack">
@@ -79,9 +91,14 @@ function Landing() {
         a brz odgovor nosi loptu dalje. Promašaj otvara kontru, a dva zaredom znače primljen gol.
       </p>
       <p>Igraj sam protiv prosječnog igrača dana ili skupi ekipu u ligu s tablicom i kolima.</p>
-      <Link href="/login" className="button">
-        Igraj današnju utakmicu
-      </Link>
+      <div className="demo-start">
+        <Link href="/login" className="button">
+          Igraj današnju utakmicu
+        </Link>
+        <Link href="/demo" className="button button--quiet">
+          Isprobaj demo
+        </Link>
+      </div>
       <Rules />
     </div>
   );

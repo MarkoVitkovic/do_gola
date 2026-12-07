@@ -22,7 +22,7 @@ import { smoothedShare } from "./rarity";
 import { compareScores } from "./result";
 import type { BenchmarkView, GameView, MoveView, SubmitResult } from "./view";
 
-type CategoryMap = ReadonlyMap<number, CategoryRow>;
+export type CategoryMap = ReadonlyMap<number, CategoryRow>;
 
 function toState(row: MatchRow): MatchState {
   return {
@@ -36,7 +36,7 @@ function toState(row: MatchRow): MatchState {
   };
 }
 
-async function loadCategories(db: AdminClient, day: string): Promise<CategoryMap> {
+export async function loadCategories(db: AdminClient, day: string): Promise<CategoryMap> {
   const rows = ensure(
     await db.from("categories").select("*").eq("day", day),
     "load categories",
@@ -98,7 +98,7 @@ function isExpired(move: MoveRow, now: number): boolean {
   return now - Date.parse(move.served_at) > ANSWER_WINDOW_MS + NETWORK_GRACE_MS;
 }
 
-interface Commit {
+export interface Commit {
   readonly verdict: AnswerVerdict;
   readonly rawAnswer: string | null;
   readonly answerId: string | null;
@@ -137,19 +137,20 @@ async function commitMove(db: AdminClient, match: MatchRow, commit: Commit): Pro
   return { match: await reloadMatch(db, match.id), outcome, meters };
 }
 
-interface Judged extends Omit<Commit, "rawAnswer"> {
+export interface Judged extends Omit<Commit, "rawAnswer"> {
   readonly label: string | null;
 }
 
-interface Ambiguous {
+export interface Ambiguous {
   readonly ambiguous: true;
 }
 
-interface NeedsConfirm {
+export interface NeedsConfirm {
   readonly confirm: string;
 }
 
-async function judgeAnswer(
+/** Matches a typed answer against the category and prices it from every player's moves. Read-only. */
+export async function judgeAnswer(
   db: AdminClient,
   categoryId: string,
   rawAnswer: string,
@@ -289,7 +290,7 @@ async function buildView(db: AdminClient, userId: string, match: MatchRow, categ
   };
 }
 
-function isSetComplete(categories: CategoryMap): boolean {
+export function isSetComplete(categories: CategoryMap): boolean {
   for (let slot = 1; slot <= TOTAL_SLOTS; slot += 1) if (!categories.has(slot)) return false;
   return true;
 }
