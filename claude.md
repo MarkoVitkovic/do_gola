@@ -85,7 +85,7 @@ Vlasnik projekta igra igru i ne smije unaprijed znati setove ni točne odgovore.
 ## Poznata ograničenja (kandidati za sljedeće korake)
 
 - Tablica lige računa se pri svakom otvaranju; premjestiti u noćni posao (pg_cron).
-- Nema promjene imena ni brisanja računa.
+- Nema brisanja računa.
 - Admin sučelje postoji samo za prijave; setovi se uvoze skriptom.
 - Javne lige nisu implementirane.
 - Prije lansiranja: vlastiti SMTP za Supabase Auth.

@@ -15,7 +15,8 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 - [x] Footer: licenca / © studio firma, linkovi na privatnost, uvjete i kontakt (logo stiže naknadno)
 - [x] Izjava o privatnosti (GDPR) i uvjeti korištenja
 - [x] Kontakt (email firme)
-- [ ] Promjena imena na profilu
+- [x] Promjena imena na profilu
+- [ ] Upload profilne slike (Supabase Storage, smanjiti na servisu, ograničiti veličinu i tip; zamjena i brisanje)
 - [ ] Brisanje računa (s potvrdom; briše utakmice, članstva, prijave)
 - [ ] Liga: najviše 16 igrača (da dvokružni ciklus stane u sezonu od 30 dana)
 - [ ] Demo utakmica: gumb „Demo” uvijek dostupan, uvijek isti fiksni set pitanja, može se igrati koliko god puta, ne ulazi u bodove, niz, lige ni statistiku
