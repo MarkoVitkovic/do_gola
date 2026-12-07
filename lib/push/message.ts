@@ -10,6 +10,10 @@ export interface PushPayload {
 export interface ReminderContext {
   /** Days in a row finished up to yesterday; today's match would extend it. */
   readonly streak: number;
+  /** Missing today wouldn't end the streak (the shield is ready). */
+  readonly streakProtected: boolean;
+  /** Yesterday was missed and forgiven: missing today too ends the streak. */
+  readonly shieldedYesterday?: boolean;
   readonly inLeague: boolean;
 }
 
@@ -20,10 +24,20 @@ function days(n: number): string {
 }
 
 /** The evening reminder for someone who hasn't finished today's match. */
-export function reminderMessage({ streak, inLeague }: ReminderContext): PushPayload {
+export function reminderMessage({ streak, streakProtected, shieldedYesterday, inLeague }: ReminderContext): PushPayload {
+  if (streak > 0 && shieldedYesterday) {
+    return {
+      title: "🔥 Zadnja prilika za niz",
+      body: `Jučer te spasila zaštita, ali danas nema druge: niz od ${streak} ${days(streak)} puca u ponoć.`,
+      url: "/",
+      tag: "daily-reminder",
+    };
+  }
   const body =
     streak > 0
-      ? `Niz od ${streak} ${days(streak)} puca u ponoć. Imaš 8 kategorija i 25 sekundi za svaku.`
+      ? streakProtected
+        ? `Niz od ${streak} ${days(streak)} danas čuva zaštita, ali bolje je ne trošiti je. 8 kategorija, 25 sekundi.`
+        : `Niz od ${streak} ${days(streak)} puca u ponoć. Imaš 8 kategorija i 25 sekundi za svaku.`
       : inLeague
         ? "Današnje kolo lige se igra do ponoći, a suparnik te čeka."
         : "Današnja utakmica traje do ponoći. 8 kategorija, 25 sekundi za svaku.";
@@ -32,6 +46,16 @@ export function reminderMessage({ streak, inLeague }: ReminderContext): PushPayl
     body: streak > 0 && inLeague ? `${body} U ligi te čeka i današnje kolo.` : body,
     url: "/",
     tag: "daily-reminder",
+  };
+}
+
+/** Morning after a missed day: the shield saved the streak, but only today counts now. */
+export function rescueMessage(streak: number): PushPayload {
+  return {
+    title: "🛡️ Niz je spašen, ali nije gotovo",
+    body: `Jučer si propustio utakmicu, a zaštita je sačuvala niz od ${streak} ${days(streak)}. Danas ga ne smiješ propustiti.`,
+    url: "/",
+    tag: "streak-rescue",
   };
 }
 

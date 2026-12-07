@@ -7,7 +7,7 @@ import { isSetComplete, loadCategories } from "../game/service";
 import { loadProfile } from "../profile";
 import { supabaseAdmin } from "../supabase/admin";
 import type { PushSubscriptionRow } from "../supabase/database.types";
-import { type PushPayload, reminderMessage, TEST_MESSAGE } from "./message";
+import { type PushPayload, reminderMessage, rescueMessage, TEST_MESSAGE } from "./message";
 
 /** What the browser's PushSubscription.toJSON() sends; validated before it touches the DB. */
 export const subscriptionSchema = z.object({
@@ -126,7 +126,12 @@ export async function sendDailyReminders(): Promise<ReminderRun> {
 
   for (const userId of due) {
     const profile = await loadProfile(userId);
-    const payload = reminderMessage({ streak: profile?.streak ?? 0, inLeague: inLeague.has(userId) });
+    const payload = reminderMessage({
+      streak: profile?.streak ?? 0,
+      streakProtected: profile?.streakProtected ?? false,
+      shieldedYesterday: profile?.shieldedYesterday ?? false,
+      inLeague: inLeague.has(userId),
+    });
     const mine = rows.filter((r) => r.user_id === userId);
     const results = await Promise.all(mine.map((row) => deliver(row, payload)));
     for (const r of results) tally[r] += 1;
@@ -137,4 +142,38 @@ export async function sendDailyReminders(): Promise<ReminderRun> {
   }
 
   return { day, players: due.length, ...tally };
+}
+
+/**
+ * The morning cron: players whose missed day yesterday was forgiven by the streak shield learn
+ * that the streak is still alive, and that today decides it. last_rescue_on dedupes per day.
+ */
+export async function sendStreakRescues(): Promise<ReminderRun> {
+  const db = supabaseAdmin();
+  const day = gameDay();
+  if (!isSetComplete(await loadCategories(db, day))) return { day, skipped: "no_set", players: 0, sent: 0, gone: 0, failed: 0 };
+
+  const rows = ensure(
+    await db.from("push_subscriptions").select("*").or(`last_rescue_on.is.null,last_rescue_on.lt.${day}`),
+    "load due subscriptions",
+  );
+  const userIds = [...new Set(rows.map((r) => r.user_id))];
+  const tally = { sent: 0, gone: 0, failed: 0 };
+  let players = 0;
+
+  for (const userId of userIds) {
+    const profile = await loadProfile(userId);
+    if (!profile || profile.playedToday || !profile.shieldedYesterday || profile.streak === 0) continue;
+    players += 1;
+    const payload = rescueMessage(profile.streak);
+    const mine = rows.filter((r) => r.user_id === userId);
+    const results = await Promise.all(mine.map((row) => deliver(row, payload)));
+    for (const r of results) tally[r] += 1;
+    const sentIds = mine.filter((_, i) => results[i] === "sent").map((r) => r.id);
+    if (sentIds.length > 0) {
+      ensureOk(await db.from("push_subscriptions").update({ last_rescue_on: day }).in("id", sentIds), "mark rescue sent");
+    }
+  }
+
+  return { day, players, ...tally };
 }

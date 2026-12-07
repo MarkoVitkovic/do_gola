@@ -1,6 +1,7 @@
 import { addDays } from "../day";
 import { type MoveOutcome, tierForShare } from "../game/engine";
 import type { Result } from "../game/result";
+import { daysBetween } from "./schedule";
 import { type AbsenceRule, type CompletedFixture, scoreFixture, type StandingRow } from "./standings";
 
 export const FORM_LENGTH = 5;
@@ -43,15 +44,58 @@ export function recentForm(
   return new Map([...form].map(([id, results]) => [id, results.slice(-limit)]));
 }
 
-/** Consecutive played days ending today, or yesterday if today isn't played yet. */
-export function streakFromDays(days: ReadonlySet<string>, today: string): number {
-  let cursor = days.has(today) ? today : addDays(today, -1);
-  let streak = 0;
-  while (days.has(cursor)) {
-    streak += 1;
-    cursor = addDays(cursor, -1);
+/** A missed day is forgiven at most once in any window of this many days. */
+export const STREAK_SHIELD_DAYS = 7;
+
+export interface StreakInfo {
+  /** Played days in the current streak (forgiven days don't count). */
+  readonly count: number;
+  /** Missed days the shield forgave inside this streak, newest first. */
+  readonly shielded: readonly string[];
+  /** Today isn't played yet, but missing it wouldn't end the streak. */
+  readonly protectedToday: boolean;
+  /** When the shield is usable again; null if it is ready now (or there is no streak). */
+  readonly shieldReadyOn: string | null;
+}
+
+/**
+ * The streak ends today, or yesterday while today is still open. Walking back, a missed day is
+ * forgiven (the "shield") if the day before it was played and no other day was forgiven within
+ * STREAK_SHIELD_DAYS of it. Two missed days in a row always end the streak.
+ */
+export function streakInfo(days: ReadonlySet<string>, today: string): StreakInfo {
+  const playedToday = days.has(today);
+  let cursor = playedToday ? today : addDays(today, -1);
+  let count = 0;
+  const shielded: string[] = [];
+
+  for (;;) {
+    if (days.has(cursor)) {
+      count += 1;
+      cursor = addDays(cursor, -1);
+      continue;
+    }
+    const before = addDays(cursor, -1);
+    const latest = shielded[shielded.length - 1];
+    const shieldFree = latest === undefined || daysBetween(cursor, latest) >= STREAK_SHIELD_DAYS;
+    if (!days.has(before) || !shieldFree) break;
+    shielded.push(cursor);
+    cursor = before;
   }
-  return streak;
+
+  if (count === 0) return { count: 0, shielded: [], protectedToday: false, shieldReadyOn: null };
+
+  const newest = shielded[0];
+  const readyOn = newest === undefined ? null : addDays(newest, STREAK_SHIELD_DAYS);
+  const shieldReadyOn = readyOn !== null && readyOn > today ? readyOn : null;
+  const yesterday = addDays(today, -1);
+  const protectedToday = !playedToday && days.has(yesterday) && shieldReadyOn === null;
+  return { count, shielded, protectedToday, shieldReadyOn };
+}
+
+/** Played days in the current streak; see streakInfo for the shield rule. */
+export function streakFromDays(days: ReadonlySet<string>, today: string): number {
+  return streakInfo(days, today).count;
 }
 
 /* Today's team answers and awards ----------------------------------------- */

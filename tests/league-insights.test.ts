@@ -4,6 +4,7 @@ import {
   positionChanges,
   recentForm,
   streakFromDays,
+  streakInfo,
   type TeamMove,
   teamCategories,
 } from "../lib/league/insights";
@@ -51,15 +52,48 @@ describe("recentForm", () => {
 
 describe("streakFromDays", () => {
   it("counts back from today", () => {
-    expect(streakFromDays(new Set(["2026-11-30", "2026-11-29", "2026-11-27"]), "2026-11-30")).toBe(2);
+    expect(streakFromDays(new Set(["2026-11-30", "2026-11-29"]), "2026-11-30")).toBe(2);
   });
 
   it("keeps yesterday's streak alive until midnight", () => {
     expect(streakFromDays(new Set(["2026-11-29", "2026-11-28"]), "2026-11-30")).toBe(2);
   });
 
-  it("is zero after a missed day", () => {
-    expect(streakFromDays(new Set(["2026-11-28"]), "2026-11-30")).toBe(0);
+  it("forgives one missed day without counting it", () => {
+    expect(streakFromDays(new Set(["2026-11-30", "2026-11-29", "2026-11-27"]), "2026-11-30")).toBe(3);
+  });
+
+  it("ends after two missed days in a row", () => {
+    expect(streakFromDays(new Set(["2026-11-30", "2026-11-27"]), "2026-11-30")).toBe(1);
+    expect(streakFromDays(new Set(["2026-11-27"]), "2026-11-30")).toBe(0);
+  });
+
+  it("forgives at most one day in any seven", () => {
+    // Misses on 11-28 and 11-25 are three days apart: only the newer one is forgiven.
+    const days = new Set(["2026-11-30", "2026-11-29", "2026-11-27", "2026-11-26", "2026-11-24"]);
+    expect(streakFromDays(days, "2026-11-30")).toBe(4);
+    // Seven days apart: both are forgiven.
+    const spaced = new Set(["2026-11-30", "2026-11-29", "2026-11-27", "2026-11-26", "2026-11-25", "2026-11-24", "2026-11-23", "2026-11-22", "2026-11-20"]);
+    expect(streakFromDays(spaced, "2026-11-30")).toBe(9);
+  });
+});
+
+describe("streakInfo", () => {
+  it("protects today when the shield is ready", () => {
+    const info = streakInfo(new Set(["2026-11-29", "2026-11-28"]), "2026-11-30");
+    expect(info).toMatchObject({ count: 2, protectedToday: true, shieldReadyOn: null });
+  });
+
+  it("keeps a streak alive through a missed yesterday, then warns", () => {
+    const info = streakInfo(new Set(["2026-11-28", "2026-11-27"]), "2026-11-30");
+    expect(info.count).toBe(2);
+    expect(info.shielded).toEqual(["2026-11-29"]);
+    expect(info.protectedToday).toBe(false);
+    expect(info.shieldReadyOn).toBe("2026-12-06");
+  });
+
+  it("is empty without a streak", () => {
+    expect(streakInfo(new Set(), "2026-11-30")).toEqual({ count: 0, shielded: [], protectedToday: false, shieldReadyOn: null });
   });
 });
 

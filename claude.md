@@ -23,6 +23,8 @@ Vlasnik projekta je senior software engineer. Komunikacija na hrvatskom, kod i k
 
 - Solo: svaki dan protiv „prosječnog igrača dana” (medijan zabijenih i primljenih golova
   završenih utakmica). Mjesečna osobna sezona, streak, usporedba s ostalima.
+  Zaštita niza: jedan propušten dan u bilo kojih 7 dana ne prekida niz (i ne broji se); dva zaredom ga
+  prekidaju (`streakInfo` u `lib/league/insights.ts`).
 - Lige: privatne, 2–16 igrača (dvokružni ciklus od 30 kola stane u sezonu), ulazak kodom, jedno kolo dnevno. Liga traje zauvijek u sezonama od
   30 dana (`SEASON_DAYS`): unutar sezone dvokružni ciklusi se vrte u krug, na kraju sezone prvi u
   tablici je prvak (`league_seasons`, tablica prvaka), a bodovi se resetiraju. Raspored i prvaci se

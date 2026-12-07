@@ -171,7 +171,8 @@ export function Rules({ open = false }: { readonly open?: boolean }) {
             <span aria-hidden="true">📈</span> Bodovi se zbrajaju u mjesečnu sezonu.
           </li>
           <li>
-            <span aria-hidden="true">🔥</span> Niz broji dane zaredom u kojima si odigrao. Propusti dan i kreće od nule.
+            <span aria-hidden="true">🔥</span> Niz broji dane zaredom u kojima si odigrao. Zaštita niza oprašta
+            jedan propušten dan u tjedan dana (taj dan se ne broji), ali dva propuštena dana zaredom vraćaju niz na nulu.
           </li>
           <li>
             <span aria-hidden="true">👀</span> Nakon utakmice vidiš sve točne odgovore, koliko je igrača dalo koji i

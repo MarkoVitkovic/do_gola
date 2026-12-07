@@ -130,6 +130,7 @@ export type PushSubscriptionRow = {
   auth: string;
   created_at: string;
   last_sent_on: string | null;
+  last_rescue_on: string | null;
 };
 
 export type Database = {

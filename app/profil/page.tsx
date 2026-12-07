@@ -52,9 +52,15 @@ export default async function ProfilePage() {
         </div>
       </section>
 
-      {!profile.playedToday && profile.streak > 0 ? (
+      {profile.streak > 0 ? (
         <p className="muted small" style={{ margin: "0.5rem 0 0" }}>
-          Odigraj današnju utakmicu do ponoći da niz ne pukne.
+          {profile.shieldReadyOn
+            ? `🛡️ Zaštita niza je iskorištena, opet je spremna ${formatDay(profile.shieldReadyOn)}${
+                profile.playedToday ? "" : " Odigraj danas do ponoći da niz ne pukne."
+              }`
+            : profile.playedToday
+              ? "🛡️ Zaštita niza je spremna: jedan propušten dan neće prekinuti niz."
+              : "🛡️ Zaštita niza je spremna: ako danas ne stigneš, niz ostaje. Dva propuštena dana zaredom ga prekidaju."}
         </p>
       ) : null}
 

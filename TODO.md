@@ -32,7 +32,7 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 ## Za zadržavanje igrača
 
 - [x] Podsjetnik: web push „Danas još nisi igrao” oko 19 h (Vercel Cron), uključuje se na profilu
-- [ ] Zaštita niza: jedan propušten dan tjedno ne briše niz
+- [x] Zaštita niza: jedan propušten dan u 7 dana ne prekida niz (ne broji se), dva zaredom ga prekidaju
 - [ ] Statistika: povijest rezultata, prosjek metara, najrjeđi pogoci, učinak po kategorijama
 - [ ] Slika rezultata za dijeljenje: generirana kartica s rezultatom i tijekom utakmice
 - [ ] Chat ili reakcije u ligi
