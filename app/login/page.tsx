@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: "Prijava – Do gola?" };
 const ERRORS: Readonly<Record<string, string>> = {
   google: "Prijava preko Googlea nije uspjela. Pokušaj ponovno.",
   callback: "Link za prijavu je istekao ili je već iskorišten.",
+  link: "Link je istekao ili je već iskorišten. Zatraži novi.",
 };
 
 interface Props {

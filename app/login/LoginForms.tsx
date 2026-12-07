@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import {
   type AuthFormState,
-  resetForgottenPassword,
+  requestPasswordReset,
   signInWithEmail,
   signInWithGoogle,
   signUpWithEmail,
@@ -19,7 +19,7 @@ export function LoginForms({ next }: { readonly next: string }) {
   const [signInState, signInAction, signingIn] = useActionState<AuthFormState, FormData>(signInWithEmail, {});
   const [signUpState, signUpAction, signingUp] = useActionState<AuthFormState, FormData>(signUpWithEmail, {});
 
-  const [resetState, resetAction, resetting] = useActionState<AuthFormState, FormData>(resetForgottenPassword, {});
+  const [resetState, resetAction, resetting] = useActionState<AuthFormState, FormData>(requestPasswordReset, {});
 
   const state = mode === "signin" ? signInState : mode === "signup" ? signUpState : resetState;
   const pending = mode === "signin" ? signingIn : mode === "signup" ? signingUp : resetting;
@@ -52,25 +52,25 @@ export function LoginForms({ next }: { readonly next: string }) {
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" autoComplete="email" required />
         </div>
-        <div className="field">
-          <label htmlFor="password">{mode === "reset" ? "Nova lozinka" : "Lozinka"}</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete={mode === "signin" ? "current-password" : "new-password"}
-            minLength={8}
-            required
-          />
-        </div>
         {mode === "reset" ? (
+          <p className="small muted" style={{ marginTop: 0 }}>
+            Poslat ćemo ti link za postavljanje nove lozinke.
+          </p>
+        ) : (
           <div className="field">
-            <label htmlFor="confirm">Ponovi novu lozinku</label>
-            <input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required />
+            <label htmlFor="password">Lozinka</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              minLength={8}
+              required
+            />
           </div>
-        ) : null}
+        )}
         <button type="submit" className="button" disabled={pending}>
-          {mode === "signin" ? "Prijavi se" : mode === "signup" ? "Napravi račun" : "Postavi novu lozinku"}
+          {mode === "signin" ? "Prijavi se" : mode === "signup" ? "Napravi račun" : "Pošalji link"}
         </button>
         {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}
         {state.notice ? <p className="form-note" role="status">{state.notice}</p> : null}

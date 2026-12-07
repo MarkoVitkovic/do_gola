@@ -4,7 +4,6 @@ import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 import { publicEnv } from "@/lib/supabase/env";
 
 export interface AuthFormState {
@@ -140,49 +139,43 @@ export async function changePassword(_prev: AuthFormState, formData: FormData): 
   return { notice: "Lozinka je promijenjena." };
 }
 
-const forgotten = z
+const resetRequest = z.object({ email: z.email("Upiši ispravnu email adresu.") });
+
+/** Sends a password-reset link. The answer is the same whether or not the account exists. */
+export async function requestPasswordReset(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = resetRequest.safeParse({ email: formData.get("email") });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: callbackUrl("/nova-lozinka"),
+  });
+  if (error?.status === 429) return { error: "Previše zahtjeva. Pokušaj ponovno za nekoliko minuta." };
+  if (error) console.error("password reset email failed", error);
+  return { notice: "Ako račun s tim emailom postoji, poslali smo ti link za novu lozinku. Provjeri i spam." };
+}
+
+const newPassword = z
   .object({
-    email: z.email("Upiši ispravnu email adresu.").transform((e) => e.trim().toLowerCase()),
     password: z.string().min(8, "Lozinka mora imati barem 8 znakova.").max(72, "Lozinka je preduga."),
     confirm: z.string(),
   })
   .refine((v) => v.password === v.confirm, { message: "Lozinke se ne podudaraju." });
 
-async function findUserIdByEmail(email: string): Promise<string | null> {
-  const db = supabaseAdmin();
-  for (let page = 1; ; page += 1) {
-    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) throw error;
-    const hit = data.users.find((u) => u.email?.toLowerCase() === email);
-    if (hit) return hit.id;
-    if (data.users.length < 1000) return null;
-  }
-}
-
-/**
- * Forgotten password, set directly from the login page with NO identity check (owner's decision,
- * until a real SMTP enables emailed reset links). Anyone who knows an email can take that account.
- */
-export async function resetForgottenPassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
-  const parsed = forgotten.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-    confirm: formData.get("confirm"),
-  });
+/** Second step of the reset: the link signed the user in, now they pick the new password. */
+export async function setNewPassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = newPassword.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
 
-  try {
-    const id = await findUserIdByEmail(parsed.data.email);
-    if (!id) return { error: "Nema računa s tim emailom." };
-    const { error } = await supabaseAdmin().auth.admin.updateUserById(id, { password: parsed.data.password });
-    if (error) return { error: error.code === "weak_password" ? "Lozinka je preslaba." : "Promjena nije uspjela." };
-  } catch (error) {
-    console.error("forgotten password reset failed", error);
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { error: "Link je istekao. Zatraži novi na stranici za prijavu." };
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    if (error.code === "weak_password") return { error: "Lozinka je preslaba." };
+    if (error.code === "same_password") return { error: "Nova lozinka mora biti drugačija od stare." };
     return { error: "Promjena nije uspjela. Pokušaj ponovno." };
   }
-
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
-  if (error) return { notice: "Lozinka je promijenjena. Prijavi se novom lozinkom." };
-  redirect(safeNext(formData.get("next")));
+  redirect("/");
 }

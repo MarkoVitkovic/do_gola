@@ -4,12 +4,13 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 
 ## Sljedeće
 
-- [ ] Reset lozinke preko maila: vlastiti SMTP + link za reset. Zamjenjuje sadašnji reset bez provjere na loginu (bilo tko tko zna tuđi email može promijeniti lozinku)
+- [x] Reset lozinke preko maila: link za reset (kod)
+- [x] Reset lozinke: SMTP i predložak maila u Supabaseu (`supabase/templates/reset-password.html`)
+- [ ] Liga: pregled prethodnih dana: odigrana kola s rezultatima svih dvoboja, uz pitanja tog dana i sve točne odgovore (koliko je igrača dalo koji, metri). Samo pregled, bez igranja propuštenih dana
 
 ## Sada (dogovoreno)
 
 - [x] Promjena lozinke na profilu (uz trenutnu lozinku)
-- [x] Zaboravljena lozinka na loginu: privremeno bez provjere, nova lozinka odmah
 - [x] Footer: licenca / © studio firma, linkovi na privatnost, uvjete i kontakt (logo stiže naknadno)
 - [x] Izjava o privatnosti (GDPR) i uvjeti korištenja
 - [x] Kontakt (email firme)
@@ -23,12 +24,11 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 ## Prvo
 
 - [ ] Upozorenje ako nema seta za sutra + jedan rezervni set
-- [ ] Vlastiti SMTP za Supabase Auth
+- [x] Vlastiti SMTP za Supabase Auth
 - [ ] Uključiti Google prijavu
 
 ## Za zadržavanje igrača
 
-- [ ] Arhiva: igranje prošlih dana kao trening, bez bodova
 - [ ] Podsjetnik: push ili email „Danas još nisi igrao”, posebno za lige
 - [ ] Zaštita niza: jedan propušten dan tjedno ne briše niz
 - [ ] Statistika: povijest rezultata, prosjek metara, najrjeđi pogoci, učinak po kategorijama
