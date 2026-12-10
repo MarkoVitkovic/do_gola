@@ -133,6 +133,22 @@ export type PushSubscriptionRow = {
   last_rescue_on: string | null;
 };
 
+export type LeagueMessageRow = {
+  id: string;
+  league_id: string;
+  user_id: string;
+  body: string;
+  spoiler: boolean;
+  created_at: string;
+};
+
+export type FixtureReactionRow = {
+  fixture_id: string;
+  user_id: string;
+  emoji: string;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -146,6 +162,8 @@ export type Database = {
       fixtures: Table<FixtureRow, "league_id" | "day" | "round" | "home_id">;
       league_seasons: Table<LeagueSeasonRow, "league_id" | "number" | "start_day" | "end_day">;
       push_subscriptions: Table<PushSubscriptionRow, "user_id" | "endpoint" | "p256dh" | "auth">;
+      league_messages: Table<LeagueMessageRow, "league_id" | "user_id" | "body">;
+      fixture_reactions: Table<FixtureReactionRow, "fixture_id" | "user_id" | "emoji">;
       answer_reports: Table<
         AnswerReportRow,
         "user_id" | "match_id" | "category_id" | "slot" | "raw_answer" | "normalized"

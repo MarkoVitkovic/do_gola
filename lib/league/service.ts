@@ -28,6 +28,8 @@ import {
   type TeamMove,
 } from "./insights";
 import { buildStandings, scoreFixture, type StandingRow } from "./standings";
+import { loadReactions } from "./chat";
+import type { FixtureReactions } from "./chat-core";
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const UNIQUE_VIOLATION = "23505";
@@ -40,6 +42,7 @@ export interface LeagueSummary {
 }
 
 export interface TodayFixture {
+  readonly id: string;
   readonly homeId: string;
   /** null = "prosječni igrač dana". */
   readonly awayId: string | null;
@@ -94,6 +97,8 @@ export interface LeagueDetail {
   readonly standings: readonly StandingRow[];
   readonly table: readonly TableRow[];
   readonly today: readonly TodayFixture[];
+  /** Emoji reactions on today's duels. */
+  readonly reactions: FixtureReactions;
   readonly todayStatus: TodayStatus;
   readonly teamDay: TeamDay;
   readonly round: number | null;
@@ -430,6 +435,7 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
       standings,
       table: decorate(standings, new Map(), new Map()),
       today: [],
+      reactions: {},
       round: null,
       totalRounds: null,
       season: null,
@@ -453,6 +459,7 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
       const home = finishedToday(f.home_id);
       const away = f.away_id === null ? (benchmarks.get(today) ?? null) : finishedToday(f.away_id);
       return {
+        id: f.id,
         homeId: f.home_id,
         awayId: f.away_id,
         homeName: nameOf(f.home_id),
@@ -481,6 +488,12 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
     standings,
     table: decorate(standings, movement, recentForm(completed, league.absence_rule)),
     today: todayFixtures,
+    reactions: await loadReactions(
+      db,
+      todayFixtures.map((f) => f.id),
+      userId,
+      (id) => nameOf(id),
+    ),
     round: fixtures.find((f) => f.day === today)?.round ?? null,
     totalRounds: SEASON_DAYS,
     season,
@@ -529,13 +542,14 @@ function completedFixtures(
   matchBy: ReadonlyMap<string, MatchRow>,
   benchmarks: ReadonlyMap<string, Score>,
   today: string,
-): DatedFixture[] {
+): (DatedFixture & { readonly id: string })[] {
   return fixtures
     .filter((f) => f.day < today)
     .map((f) => {
       const home = matchBy.get(`${f.home_id}|${f.day}`);
       const away = f.away_id ? matchBy.get(`${f.away_id}|${f.day}`) : undefined;
       return {
+        id: f.id,
         day: f.day,
         homeId: f.home_id,
         awayId: f.away_id,
@@ -750,6 +764,7 @@ export interface LeagueHistory {
 }
 
 export interface PastFixture {
+  readonly id: string;
   readonly homeId: string;
   readonly awayId: string | null;
   readonly homeName: string;
@@ -770,6 +785,7 @@ export interface LeagueDayView {
   readonly previousDay: string | null;
   readonly nextDay: string | null;
   readonly fixtures: readonly PastFixture[];
+  readonly reactions: FixtureReactions;
   readonly team: readonly TeamCategory[];
   readonly awards: Awards;
   readonly answers: readonly CategoryInsight[];
@@ -855,6 +871,7 @@ export async function getLeagueDay(userId: string, leagueId: string, day: string
 
   const fixtures: PastFixture[] = completedFixtures(data.fixtures, data.matchBy, data.benchmarks, today)
     .map((f) => ({
+      id: f.id,
       homeId: f.homeId,
       awayId: f.awayId,
       homeName: nameOf(f.homeId),
@@ -882,6 +899,12 @@ export async function getLeagueDay(userId: string, leagueId: string, day: string
     previousDay: index > 0 ? (days[index - 1] ?? null) : null,
     nextDay: index >= 0 && index < days.length - 1 ? (days[index + 1] ?? null) : null,
     fixtures,
+    reactions: await loadReactions(
+      db,
+      fixtures.map((f) => f.id),
+      userId,
+      (id) => nameOf(id),
+    ),
     team: teamCategories(teamMoves),
     awards: computeAwards(teamMoves),
     answers: await loadDayAnswers(

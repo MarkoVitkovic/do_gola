@@ -22,8 +22,8 @@ export default function PrivacyPage() {
           Lozinku čuva pružatelj prijave isključivo u kriptiranom obliku; mi je ne vidimo.
         </li>
         <li>
-          <strong>Igra:</strong> odgovori koje upišeš, vrijeme odgovora, rezultati utakmica, niz, članstva u ligama i
-          prijave odgovora.
+          <strong>Igra:</strong> odgovori koje upišeš, vrijeme odgovora, rezultati utakmica, niz, članstva u ligama,
+          poruke i reakcije u ligi (vide ih samo članovi te lige) i prijave odgovora.
         </li>
         <li>
           <strong>Tehnički:</strong> kolačići za prijavu (sesija), kolačić demo utakmice i postavka zvuka spremljena
@@ -56,7 +56,7 @@ export default function PrivacyPage() {
       <h2>Koliko dugo</h2>
       <p>
         Podatke čuvamo dok imaš račun. Račun možeš sam obrisati na profilu, uz potvrdu lozinkom. Tada se brišu email,
-        lozinka, poveznica s Googleom, ime, slika profila, članstva u ligama i prijave odgovora. Odigrane utakmice ostaju
+        lozinka, poveznica s Googleom, ime, slika profila, članstva u ligama, poruke i reakcije u ligama te prijave odgovora. Odigrane utakmice ostaju
         anonimno, pod imenom „Obrisani igrač”, da se rezultati ostalih igrača i zbirna statistika ne bi mijenjali, i
         više se ne mogu povezati s tobom.
       </p>

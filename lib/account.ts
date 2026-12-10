@@ -1,4 +1,5 @@
 import "server-only";
+import { deleteChatData } from "./league/chat";
 import { clearAvatar } from "./avatar";
 import { ensureOk } from "./errors";
 import { leaveAllLeagues } from "./league/service";
@@ -16,6 +17,7 @@ export const DELETED_PLAYER_NAME = "Obrisani igrač";
 export async function deleteAccount(userId: string): Promise<void> {
   const db = supabaseAdmin();
 
+  await deleteChatData(userId);
   await leaveAllLeagues(userId);
   ensureOk(await db.from("answer_reports").delete().eq("user_id", userId), "delete reports");
   await clearAvatar(userId);

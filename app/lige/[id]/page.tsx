@@ -7,11 +7,15 @@ import { requireUser } from "@/lib/auth";
 import { plural } from "@/lib/plural";
 import { formatDay, gameDay } from "@/lib/day";
 import { formatScore, goalDiff, type Result } from "@/lib/game/result";
+import { listMessages } from "@/lib/league/chat";
+import type { ReactionCount } from "@/lib/league/chat-core";
 import { LEAGUE_MAX_PLAYERS, LEAGUE_MIN_PLAYERS } from "@/lib/league/schedule";
 import { type AvatarMap, getLeagueDetail, type LeagueDetail, type TableRow, type TodayFixture } from "@/lib/league/service";
 import { StartSeasonForm } from "../LeagueForms";
 import { AwardsList } from "./Awards";
+import { Chat } from "./Chat";
 import { InviteButton, TeamAnswers } from "./LeagueClient";
+import { Reactions } from "./Reactions";
 
 export const metadata: Metadata = { title: "Liga – Do gola?" };
 
@@ -43,6 +47,8 @@ export default async function LeaguePage({ params }: Props) {
 
   const detail = await getLeagueDetail(user.id, id);
   if (!detail) notFound();
+  // After the membership check in getLeagueDetail: listMessages checks again, but a non-member gets a 404 first.
+  const chat = await listMessages(user.id, id);
 
   const { league, table, round } = detail;
   const forming = league.status === "forming";
@@ -114,6 +120,8 @@ export default async function LeaguePage({ params }: Props) {
         </section>
 
         <div className="stack">
+          <Chat leagueId={league.id} initial={chat} />
+
           <section className="panel" aria-labelledby="champions-title">
             <h2 id="champions-title" className="section-title">
               Prvaci
@@ -245,7 +253,14 @@ function TodayRound({ detail, myId }: { readonly detail: LeagueDetail; readonly 
       </div>
       <ul className="fixtures">
         {today.map((fixture) => (
-          <FixtureCard key={`${fixture.homeId}-${fixture.awayId ?? "bot"}`} fixture={fixture} myId={myId} avatars={detail.avatars} />
+          <FixtureCard
+            key={fixture.id}
+            fixture={fixture}
+            myId={myId}
+            avatars={detail.avatars}
+            leagueId={detail.league.id}
+            reactions={detail.reactions[fixture.id] ?? []}
+          />
         ))}
       </ul>
       {todayStatus.waiting.length > 0 ? (
@@ -264,10 +279,14 @@ function FixtureCard({
   fixture,
   myId,
   avatars,
+  leagueId,
+  reactions,
 }: {
   readonly fixture: TodayFixture;
   readonly myId: string;
   readonly avatars: AvatarMap;
+  readonly leagueId: string;
+  readonly reactions: readonly ReactionCount[];
 }) {
   const { score } = fixture;
   const winner =
@@ -300,6 +319,8 @@ function FixtureCard({
         src={fixture.awayId ? avatars[fixture.awayId] : undefined}
       />
       <span className="fixture__verdict">{verdict ?? "—"}</span>
+      {/* React only once the result is out: before that there's nothing to react to. */}
+      {score ? <Reactions leagueId={leagueId} fixtureId={fixture.id} initial={reactions} /> : null}
     </li>
   );
 }

@@ -8,9 +8,11 @@ import { DayNav } from "@/components/DayNav";
 import { requireUser } from "@/lib/auth";
 import { formatDay, isIsoDay } from "@/lib/day";
 import { formatScore, type Score } from "@/lib/game/result";
+import type { ReactionCount } from "@/lib/league/chat-core";
 import { type AvatarMap, getLeagueDay, type PastFixture } from "@/lib/league/service";
 import { AwardsList } from "../../Awards";
 import { TeamAnswers } from "../../LeagueClient";
+import { Reactions } from "../../Reactions";
 
 export const metadata: Metadata = { title: "Kolo lige – Do gola?" };
 
@@ -45,7 +47,14 @@ export default async function LeagueDayPage({ params }: Props) {
         </p>
         <ul className="fixtures">
           {view.fixtures.map((f) => (
-            <PastFixtureRow key={`${f.homeId}-${f.awayId ?? "bot"}`} fixture={f} myId={user.id} avatars={view.avatars} />
+            <PastFixtureRow
+              key={f.id}
+              fixture={f}
+              myId={user.id}
+              avatars={view.avatars}
+              leagueId={view.league.id}
+              reactions={view.reactions[f.id] ?? []}
+            />
           ))}
         </ul>
         <DayNav base={`/lige/${view.league.id}/dan`} previousDay={view.previousDay} nextDay={view.nextDay} />
@@ -90,10 +99,14 @@ function PastFixtureRow({
   fixture,
   myId,
   avatars,
+  leagueId,
+  reactions,
 }: {
   readonly fixture: PastFixture;
   readonly myId: string;
   readonly avatars: AvatarMap;
+  readonly leagueId: string;
+  readonly reactions: readonly ReactionCount[];
 }) {
   const verdict =
     fixture.home === null && fixture.away === null
@@ -115,6 +128,7 @@ function PastFixtureRow({
       <Side id={fixture.homeId} name={fixture.homeName} score={fixture.home} won={fixture.homeResult === "W"} myId={myId} src={avatars[fixture.homeId]} />
       <Side id={fixture.awayId} name={fixture.awayName} score={fixture.away} won={fixture.homeResult === "L"} myId={myId} src={fixture.awayId ? avatars[fixture.awayId] : undefined} />
       <span className="fixture__verdict">{verdict}</span>
+      <Reactions leagueId={leagueId} fixtureId={fixture.id} initial={reactions} />
     </li>
   );
 }
