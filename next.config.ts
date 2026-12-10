@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Fonts for the share image are read from disk at runtime; make sure they ship with the function.
+  outputFileTracingIncludes: {
+    "/igra/kartica": ["./assets/fonts/**"],
+  },
   async headers() {
     return [
       {

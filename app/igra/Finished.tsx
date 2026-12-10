@@ -246,6 +246,8 @@ function ShareCard({ view }: { readonly view: FinishedView }) {
   useEffect(() => setOrigin(window.location.origin), []);
   const text = buildShareText(view, origin).trimEnd();
 
+  const card = useShareImage(view.day);
+
   const onShare = async () => {
     try {
       if (navigator.share) await navigator.share({ text });
@@ -258,14 +260,77 @@ function ShareCard({ view }: { readonly view: FinishedView }) {
     }
   };
 
+  const onShareImage = async () => {
+    if (!card.file || !card.url) return;
+    try {
+      if (navigator.canShare?.({ files: [card.file] })) {
+        await navigator.share({ files: [card.file], text: origin });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+    // Desktop browsers mostly can't share files: save the image instead.
+    const link = document.createElement("a");
+    link.href = card.url;
+    link.download = card.file.name;
+    link.click();
+  };
+
   return (
     <section className="share" aria-label="Podijeli rezultat">
-      <pre className="share__preview">{text}</pre>
-      <button type="button" className="button" onClick={() => void onShare()}>
-        {copied ? "Kopirano" : "Podijeli rezultat"}
-      </button>
+      <div className="share__body">
+        {card.url ? (
+          <img className="share__image" src={card.url} alt="Kartica s rezultatom i tokom utakmice" width={1080} height={1350} />
+        ) : (
+          <div className="share__image share__image--loading" aria-hidden="true" />
+        )}
+        <pre className="share__preview">{text}</pre>
+      </div>
+      <div className="share__actions">
+        <button type="button" className="button" disabled={!card.file} onClick={() => void onShareImage()}>
+          {card.failed ? "Slika nije dostupna" : card.file ? "Podijeli sliku" : "Pripremam sliku…"}
+        </button>
+        <button type="button" className="button button--quiet" onClick={() => void onShare()}>
+          {copied ? "Kopirano" : "Podijeli tekst"}
+        </button>
+      </div>
     </section>
   );
+}
+
+/**
+ * Fetches the result image up front: iOS Safari rejects navigator.share when a network request
+ * sits between the tap and the call, so the file has to be ready before the button is pressed.
+ */
+function useShareImage(day: string) {
+  const [state, setState] = useState<{ file: File | null; url: string | null; failed: boolean }>({
+    file: null,
+    url: null,
+    failed: false,
+  });
+
+  useEffect(() => {
+    let url: string | null = null;
+    let cancelled = false;
+    fetch("/igra/kartica", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`share card ${res.status}`);
+        const blob = await res.blob();
+        if (cancelled) return;
+        url = URL.createObjectURL(blob);
+        setState({ file: new File([blob], `do-gola-${day}.png`, { type: "image/png" }), url, failed: false });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ file: null, url: null, failed: true });
+      });
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [day]);
+
+  return state;
 }
 
 function CrowdPanel({ categories }: { readonly categories: readonly CategoryInsight[] }) {

@@ -959,8 +959,46 @@ tr.is-me td {
 
 /* Share */
 
+.share__body {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+  .share__body {
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.share__image {
+  display: block;
+  width: 100%;
+  max-width: 20rem;
+  height: auto;
+  aspect-ratio: 1080 / 1350;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+}
+
+.share__image--loading {
+  background: var(--surface);
+}
+
+.share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.share__actions .button {
+  flex: 1 1 10rem;
+  width: auto;
+}
+
 .share__preview {
-  margin: 0 0 0.75rem;
+  margin: 0;
   padding: 1rem 1.1rem;
   border-radius: var(--radius-lg);
   background: var(--surface);
