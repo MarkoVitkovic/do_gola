@@ -84,6 +84,7 @@ export type LeagueMemberRow = {
   league_id: string;
   user_id: string;
   joined_at: string;
+  seen_at: string;
 };
 
 export type FixtureRow = {
@@ -174,6 +175,10 @@ export type Database = {
       day_benchmarks: {
         Args: { p_from: string; p_to: string };
         Returns: { day: string; goals_for: number; goals_against: number; sample: number }[];
+      };
+      league_unread: {
+        Args: { p_user: string };
+        Returns: { league_id: string; messages: number; reactions: number }[];
       };
       day_leaderboard: {
         Args: { p_day: string; p_user: string; p_limit?: number };

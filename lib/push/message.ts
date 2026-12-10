@@ -5,6 +5,50 @@ export interface PushPayload {
   readonly url: string;
   /** Same tag replaces an older notification instead of stacking. */
   readonly tag: string;
+  /** Light the app icon badge (installed app): set for league activity, cleared when it is read. */
+  readonly badge?: boolean;
+}
+
+const PREVIEW_MAX = 120;
+
+function preview(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > PREVIEW_MAX ? `${flat.slice(0, PREVIEW_MAX - 1).trimEnd()}…` : flat;
+}
+
+/** A new message in the league chat. Spoiler messages never show their text on the lock screen. */
+export function chatMessagePush(m: {
+  readonly leagueId: string;
+  readonly leagueName: string;
+  readonly author: string;
+  readonly body: string;
+  readonly spoiler: boolean;
+}): PushPayload {
+  return {
+    title: `💬 ${m.leagueName}`,
+    body: m.spoiler ? `${m.author} je poslao poruku sa spoilerom 🙈` : `${m.author}: ${preview(m.body)}`,
+    url: `/lige/${m.leagueId}`,
+    tag: `chat-${m.leagueId}`,
+    badge: true,
+  };
+}
+
+/** Someone reacted to a duel the player took part in. */
+export function reactionPush(r: {
+  readonly leagueId: string;
+  readonly leagueName: string;
+  readonly reactor: string;
+  readonly emoji: string;
+  readonly url: string;
+  readonly fixtureId: string;
+}): PushPayload {
+  return {
+    title: `${r.emoji} ${r.leagueName}`,
+    body: `${r.reactor} je reagirao ${r.emoji} na tvoj dvoboj.`,
+    url: r.url,
+    tag: `reaction-${r.fixtureId}`,
+    badge: true,
+  };
 }
 
 export interface ReminderContext {

@@ -11,6 +11,8 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "Do gola?";
+  // League activity lights the installed app's icon; the app clears it once everything is read.
+  if (data.badge && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

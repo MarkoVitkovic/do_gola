@@ -152,7 +152,8 @@ export async function loadReactions(
  * Adds or removes the viewer's reaction on a duel. Only members of the fixture's league, and only
  * on duels whose day has started (today's or past), never on future fixtures.
  */
-export async function toggleReaction(userId: string, fixtureId: string, emoji: Reaction, today: string): Promise<void> {
+/** Returns true when the reaction was added, false when it was taken back. */
+export async function toggleReaction(userId: string, fixtureId: string, emoji: Reaction, today: string): Promise<boolean> {
   const db = supabaseAdmin();
   const fixture = ensureMaybe(
     await db.from("fixtures").select("league_id, day").eq("id", fixtureId).maybeSingle(),
@@ -176,11 +177,13 @@ export async function toggleReaction(userId: string, fixtureId: string, emoji: R
       await db.from("fixture_reactions").delete().eq("fixture_id", fixtureId).eq("user_id", userId).eq("emoji", emoji),
       "remove reaction",
     );
-  } else {
-    const { error } = await db.from("fixture_reactions").insert({ fixture_id: fixtureId, user_id: userId, emoji });
-    // A double click races the insert; the reaction is there either way.
-    if (error && error.code !== "23505") ensureOk({ error }, "add reaction");
+    return false;
   }
+  const { error } = await db.from("fixture_reactions").insert({ fixture_id: fixtureId, user_id: userId, emoji });
+  // A double click races the insert; the reaction is there either way, but only the first one notifies.
+  if (error && error.code === "23505") return false;
+  if (error) ensureOk({ error }, "add reaction");
+  return true;
 }
 
 /** Account deletion: the player's messages and reactions are personal data. */

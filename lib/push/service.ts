@@ -177,3 +177,22 @@ export async function sendStreakRescues(): Promise<ReminderRun> {
 
   return { day, players, ...tally };
 }
+
+/**
+ * League activity (chat, reactions): every device of the given players. Best effort, never throws:
+ * it runs after the response and a failed push must not surface anywhere.
+ */
+export async function sendToUsers(userIds: readonly string[], payload: PushPayload): Promise<number> {
+  if (userIds.length === 0) return 0;
+  try {
+    const rows = ensure(
+      await supabaseAdmin().from("push_subscriptions").select("*").in("user_id", [...userIds]),
+      "load push subscriptions",
+    );
+    const results = await Promise.all(rows.map((row) => deliver(row, payload)));
+    return results.filter((r) => r === "sent").length;
+  } catch (error) {
+    console.error("league push failed", error);
+    return 0;
+  }
+}

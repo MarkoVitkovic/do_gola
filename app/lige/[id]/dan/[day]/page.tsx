@@ -8,6 +8,7 @@ import { DayNav } from "@/components/DayNav";
 import { requireUser } from "@/lib/auth";
 import { formatDay, isIsoDay } from "@/lib/day";
 import { formatScore, type Score } from "@/lib/game/result";
+import { markLeagueSeen } from "@/lib/league/activity";
 import type { ReactionCount } from "@/lib/league/chat-core";
 import { type AvatarMap, getLeagueDay, type PastFixture } from "@/lib/league/service";
 import { AwardsList } from "../../Awards";
@@ -27,6 +28,8 @@ export default async function LeagueDayPage({ params }: Props) {
 
   const view = await getLeagueDay(user.id, id, day);
   if (!view) notFound();
+  // Reactions on this day's duels are read here (a push for one links straight to this page).
+  await markLeagueSeen(user.id, id);
   const myName = view.fixtures.flatMap((f) => [
     f.homeId === user.id ? f.homeName : null,
     f.awayId === user.id ? f.awayName : null,

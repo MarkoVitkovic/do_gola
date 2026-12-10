@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { type LeagueUnread, loadUnread } from "@/lib/league/activity";
 import { LEAGUE_MAX_PLAYERS, LEAGUE_MIN_PLAYERS } from "@/lib/league/schedule";
 import { type LeagueCard, listMyLeagueCards } from "@/lib/league/service";
 import { CreateLeagueForm, JoinLeagueForm } from "./LeagueForms";
@@ -9,7 +10,7 @@ export const metadata: Metadata = { title: "Lige – Do gola?" };
 
 export default async function LeaguesPage() {
   const user = await requireUser();
-  const leagues = await listMyLeagueCards(user.id);
+  const [leagues, unread] = await Promise.all([listMyLeagueCards(user.id), loadUnread(user.id)]);
 
   return (
     <div className="wide">
@@ -22,7 +23,7 @@ export default async function LeaguesPage() {
             <ul className="league-cards">
               {leagues.map((league) => (
                 <li key={league.id}>
-                  <LeagueCardLink league={league} />
+                  <LeagueCardLink league={league} unread={unread[league.id]} />
                 </li>
               ))}
             </ul>
@@ -66,13 +67,25 @@ export default async function LeaguesPage() {
   );
 }
 
-function LeagueCardLink({ league }: { readonly league: LeagueCard }) {
+function unreadText(u: LeagueUnread): string {
+  const parts = [
+    u.messages > 0 ? `${u.messages} ${u.messages === 1 ? "nova poruka" : u.messages < 5 ? "nove poruke" : "novih poruka"}` : null,
+    u.reactions > 0 ? `${u.reactions} ${u.reactions === 1 ? "reakcija" : u.reactions < 5 ? "reakcije" : "reakcija"}` : null,
+  ];
+  return parts.filter(Boolean).join(" · ");
+}
+
+function LeagueCardLink({ league, unread }: { readonly league: LeagueCard; readonly unread: LeagueUnread | undefined }) {
   const forming = league.status === "forming";
   return (
     <Link href={`/lige/${league.id}`} className="league-card">
       <span className="league-card__pos">{league.position ? `${league.position}.` : "–"}</span>
       <span className="league-card__body">
-        <span className="league-card__name">{league.name}</span>
+        <span className="league-card__name">
+          {league.name}
+          {unread ? <span className="nav-dot nav-dot--inline" aria-hidden="true" /> : null}
+        </span>
+        {unread ? <span className="league-card__unread small">{unreadText(unread)}</span> : null}
         <span className="muted small">
           {league.memberCount} igrača
           {forming

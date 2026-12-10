@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reminderMessage, rescueMessage } from "../lib/push/message";
+import { chatMessagePush, reactionPush, reminderMessage, rescueMessage } from "../lib/push/message";
 
 describe("reminderMessage", () => {
   it("leads with the streak when there is one", () => {
@@ -41,3 +41,27 @@ describe("streak rescue", () => {
     expect(m.title).toContain("Zadnja prilika");
   });
 });
+
+describe("league activity pushes", () => {
+  const base = { leagueId: "l1", leagueName: "Ekipa", author: "Ana" };
+
+  it("previews a chat message, flattened and shortened", () => {
+    const m = chatMessagePush({ ...base, body: `bok\n\nekipo ${"x".repeat(200)}`, spoiler: false });
+    expect(m.body.startsWith("Ana: bok ekipo")).toBe(true);
+    expect(m.body.length).toBeLessThanOrEqual("Ana: ".length + 120);
+    expect(m).toMatchObject({ url: "/lige/l1", tag: "chat-l1", badge: true });
+  });
+
+  it("never puts spoiler text on the lock screen", () => {
+    const m = chatMessagePush({ ...base, body: "tajni odgovor", spoiler: true });
+    expect(m.body).not.toContain("tajni");
+    expect(m.body).toContain("spoiler");
+  });
+
+  it("names who reacted and links to the duel", () => {
+    const m = reactionPush({ leagueId: "l1", leagueName: "Ekipa", reactor: "Bruno", emoji: "🔥", url: "/lige/l1/dan/2026-12-09", fixtureId: "f1" });
+    expect(m.body).toBe("Bruno je reagirao 🔥 na tvoj dvoboj.");
+    expect(m).toMatchObject({ url: "/lige/l1/dan/2026-12-09", tag: "reaction-f1", badge: true });
+  });
+});
+

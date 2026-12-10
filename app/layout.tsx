@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Footer } from "@/components/Footer";
+import { LeaguesNavLink } from "@/components/LeaguesNavLink";
 import { PushKeepAlive } from "@/components/PushKeepAlive";
 import { getSessionUser } from "@/lib/auth";
 import { formatDay } from "@/lib/day";
@@ -94,7 +95,7 @@ async function Nav() {
           <PushKeepAlive />
           {profile?.isAdmin ? <Link href="/admin">Admin</Link> : null}
           <Link href="/arhiva">Arhiva</Link>
-          <Link href="/lige">Lige</Link>
+          <LeaguesNavLink />
           {profile ? (
             <Link href="/profil" className="profile-chip" aria-label={`Profil: ${profile.name}, niz ${profile.streak} dana`}>
               <Avatar id={profile.id} name={profile.name} src={profile.avatarUrl} size="sm" />

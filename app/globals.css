@@ -3090,3 +3090,52 @@ div.clarify {
 .reactions__add:hover {
   border-color: var(--amber);
 }
+
+/* Unread league activity --------------------------------------------------- */
+
+.nav-link-dot {
+  position: relative;
+}
+
+.nav-dot {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #e5484d;
+  box-shadow: 0 0 0 2px var(--paper);
+  animation: nav-dot-pulse 2s ease-in-out infinite;
+}
+
+.nav-dot--inline {
+  position: static;
+  display: inline-block;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+  box-shadow: none;
+}
+
+@keyframes nav-dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-dot {
+    animation: none;
+  }
+}
+
+.league-card__unread {
+  color: #ff8a8e;
+  font-weight: 600;
+}

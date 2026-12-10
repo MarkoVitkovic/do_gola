@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { plural } from "@/lib/plural";
 import { formatDay, gameDay } from "@/lib/day";
 import { formatScore, goalDiff, type Result } from "@/lib/game/result";
+import { markLeagueSeen } from "@/lib/league/activity";
 import { listMessages } from "@/lib/league/chat";
 import type { ReactionCount } from "@/lib/league/chat-core";
 import { LEAGUE_MAX_PLAYERS, LEAGUE_MIN_PLAYERS } from "@/lib/league/schedule";
@@ -48,7 +49,7 @@ export default async function LeaguePage({ params }: Props) {
   const detail = await getLeagueDetail(user.id, id);
   if (!detail) notFound();
   // After the membership check in getLeagueDetail: listMessages checks again, but a non-member gets a 404 first.
-  const chat = await listMessages(user.id, id);
+  const [chat] = await Promise.all([listMessages(user.id, id), markLeagueSeen(user.id, id)]);
 
   const { league, table, round } = detail;
   const forming = league.status === "forming";
