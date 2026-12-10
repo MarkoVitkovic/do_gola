@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DayAnswers } from "@/components/DayAnswers";
+import { DayLeaderboard } from "@/components/DayLeaderboard";
 import { DayNav } from "@/components/DayNav";
 import { getArchiveDay } from "@/lib/archive";
 import { requireUser } from "@/lib/auth";
 import { formatDay, isIsoDay } from "@/lib/day";
 import { formatScore } from "@/lib/game/result";
+import { loadDayLeaderboard } from "@/lib/leaderboard-service";
 
 export const metadata: Metadata = { title: "Prethodni dan – Do gola?" };
 
@@ -19,7 +21,7 @@ export default async function ArchiveDayPage({ params }: Props) {
   const { day } = await params;
   if (!isIsoDay(day)) notFound();
 
-  const view = await getArchiveDay(user.id, day);
+  const [view, leaderboard] = await Promise.all([getArchiveDay(user.id, day), loadDayLeaderboard(day, user.id)]);
   if (!view) notFound();
 
   return (
@@ -34,6 +36,8 @@ export default async function ArchiveDayPage({ params }: Props) {
           igrača dalo koji odgovor, a metri koliko je odgovor vrijedio.
         </p>
       </div>
+
+      <DayLeaderboard board={leaderboard} provisional={false} />
 
       <DayAnswers categories={view.categories} />
 

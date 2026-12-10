@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { DayLeaderboard } from "@/components/DayLeaderboard";
 import { LeaguesGlance } from "@/components/LeaguesGlance";
 import { PushPrompt } from "@/components/PushPrompt";
 import { MonthSummary } from "@/components/MonthSummary";
@@ -46,6 +47,7 @@ export function Finished({ view }: { readonly view: FinishedView }) {
       <DuelCard mine={state} benchmark={benchmark} />
       {view.demo ? null : <PushPrompt />}
       <StandingCard insights={insights} />
+      {view.leaderboard ? <DayLeaderboard board={view.leaderboard} provisional /> : null}
       {view.demo ? null : <ShareCard view={view} />}
       <section aria-labelledby="moves-title">
         <h2 id="moves-title" className="section-title">

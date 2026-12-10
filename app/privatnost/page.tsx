@@ -44,7 +44,7 @@ export default function PrivacyPage() {
 
       <h2>Tko vidi tvoje podatke</h2>
       <ul>
-        <li>Ostali igrači vide tvoje ime, sliku profila, niz i rezultate (u ligi i u usporedbama).</li>
+        <li>Ostali igrači vide tvoje ime, sliku profila, niz i rezultate (u ligi, na dnevnom poretku i u usporedbama).</li>
         <li>Statistika odgovora (koliko je igrača dalo koji odgovor) prikazuje se samo zbirno, bez imena.</li>
         <li>Tvoj email ne vidi nitko od igrača.</li>
         <li>

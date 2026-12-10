@@ -1,5 +1,6 @@
 import type { MatchState, MoveOutcome } from "./engine";
 import type { DayInsights } from "./insights";
+import type { DayLeaderboard } from "./leaderboard";
 import type { Result } from "./result";
 
 export interface MoveView {
@@ -72,6 +73,8 @@ export type GameView =
       readonly glance: PlayerGlance;
       /** Answer-report status per slot; slots that can't be reported are absent. */
       readonly reports: Readonly<Record<number, ReportState>>;
+      /** Public top of the day; absent in the demo. */
+      readonly leaderboard?: DayLeaderboard;
       /** A practice match on a fixed past day: nothing was recorded. */
       readonly demo?: true;
     };

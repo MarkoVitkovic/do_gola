@@ -1,4 +1,5 @@
 import "server-only";
+import { loadDayLeaderboard } from "../leaderboard-service";
 import { gameDay } from "../day";
 import { ensure, ensureMaybe, ensureOk } from "../errors";
 import type { AdminClient } from "../supabase/admin";
@@ -265,13 +266,14 @@ async function buildView(db: AdminClient, userId: string, match: MatchRow, categ
 
   if (!move) {
     // Only reachable with the viewer's own match finished: insights reveal the day's answers.
-    const [benchmark, insights, glance, reports] = await Promise.all([
+    const [benchmark, insights, glance, reports, leaderboard] = await Promise.all([
       loadBenchmark(db, live.day, state),
       loadDayInsights(db, live.day, state, history, categories),
       loadPlayerGlance(userId),
       loadReportStates(db, live.id),
+      loadDayLeaderboard(live.day, userId),
     ]);
-    return { status: "finished", day: live.day, state, history, benchmark, insights, glance, reports };
+    return { status: "finished", day: live.day, state, history, benchmark, insights, glance, reports, leaderboard };
   }
 
   const category = categories.get(move.slot);

@@ -157,6 +157,20 @@ export type Database = {
         Args: { p_from: string; p_to: string };
         Returns: { day: string; goals_for: number; goals_against: number; sample: number }[];
       };
+      day_leaderboard: {
+        Args: { p_day: string; p_user: string; p_limit?: number };
+        Returns: {
+          place: number;
+          user_id: string;
+          display_name: string;
+          avatar_url: string | null;
+          goals_for: number;
+          goals_against: number;
+          meters: number;
+          time_ms: number;
+          players: number;
+        }[];
+      };
       record_move: {
         Args: {
           p_match_id: string;

@@ -36,7 +36,7 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 - [x] Statistika: povijest rezultata, prosjek metara, najrjeđi pogoci, učinak po kategorijama
 - [x] Slika rezultata za dijeljenje: generirana kartica s rezultatom i tijekom utakmice
 - [ ] Chat i reakcije u ligi
-- [ ] Javni dnevni poredak: top 10 dana i „tvoje mjesto”
+- [x] Javni dnevni poredak: top 10 dana i „tvoje mjesto”
 
 ## Mehanika (za razmisliti, odlučiti na podacima)
 
