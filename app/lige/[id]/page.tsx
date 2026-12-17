@@ -9,6 +9,7 @@ import { formatDay, gameDay } from "@/lib/day";
 import { formatScore, goalDiff, type Result } from "@/lib/game/result";
 import { markLeagueSeen } from "@/lib/league/activity";
 import { listMessages } from "@/lib/league/chat";
+import { isAdmin } from "@/lib/reports/service";
 import type { ReactionCount } from "@/lib/league/chat-core";
 import { LEAGUE_MAX_PLAYERS, LEAGUE_MIN_PLAYERS } from "@/lib/league/schedule";
 import { type AvatarMap, getLeagueDetail, type LeagueDetail, type TableRow, type TodayFixture } from "@/lib/league/service";
@@ -46,10 +47,12 @@ export default async function LeaguePage({ params }: Props) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const detail = await getLeagueDetail(user.id, id);
+  const detail =
+    (await getLeagueDetail(user.id, id)) ?? ((await isAdmin(user.id)) ? await getLeagueDetail(user.id, id, true) : null);
   if (!detail) notFound();
-  // After the membership check in getLeagueDetail: listMessages checks again, but a non-member gets a 404 first.
-  const [chat] = await Promise.all([listMessages(user.id, id), markLeagueSeen(user.id, id)]);
+  const member = detail.viewerIsMember;
+  // Chat is for members only, also hidden from an admin looking in from outside.
+  const [chat] = member ? await Promise.all([listMessages(user.id, id), markLeagueSeen(user.id, id)]) : [null];
 
   const { league, table, round } = detail;
   const forming = league.status === "forming";
@@ -58,6 +61,12 @@ export default async function LeaguePage({ params }: Props) {
 
   return (
     <div className="wide stack">
+      {member ? null : (
+        <p className="panel small" role="note" style={{ margin: 0 }}>
+          🔍 Gledaš kao admin, nisi član ove lige. Chat i reakcije vide samo članovi.{" "}
+          <Link href="/admin/lige">Sve lige →</Link>
+        </p>
+      )}
       <section className="panel league-hero" aria-labelledby="league-title">
         <div className="league-hero__top">
           <div>
@@ -70,7 +79,7 @@ export default async function LeaguePage({ params }: Props) {
               {formatDay(gameDay(new Date(league.created_at)))}
             </p>
             {/* Joining is open all season, so the invite is always on offer. */}
-            {detail.members.length < LEAGUE_MAX_PLAYERS ? (
+            {member && detail.members.length < LEAGUE_MAX_PLAYERS ? (
               <div className="league-hero__invite">
                 <InviteButton code={league.code} leagueName={league.name} />
                 <span className="muted small">
@@ -121,7 +130,7 @@ export default async function LeaguePage({ params }: Props) {
         </section>
 
         <div className="stack">
-          <Chat leagueId={league.id} initial={chat} />
+          {chat ? <Chat leagueId={league.id} initial={chat} /> : null}
 
           <section className="panel" aria-labelledby="champions-title">
             <h2 id="champions-title" className="section-title">
@@ -260,7 +269,7 @@ function TodayRound({ detail, myId }: { readonly detail: LeagueDetail; readonly 
             myId={myId}
             avatars={detail.avatars}
             leagueId={detail.league.id}
-            reactions={detail.reactions[fixture.id] ?? []}
+            reactions={detail.viewerIsMember ? (detail.reactions[fixture.id] ?? []) : null}
           />
         ))}
       </ul>
@@ -287,7 +296,8 @@ function FixtureCard({
   readonly myId: string;
   readonly avatars: AvatarMap;
   readonly leagueId: string;
-  readonly reactions: readonly ReactionCount[];
+  /** null: an admin who isn't in the league; reactions belong to the members. */
+  readonly reactions: readonly ReactionCount[] | null;
 }) {
   const { score } = fixture;
   const winner =
@@ -321,7 +331,7 @@ function FixtureCard({
       />
       <span className="fixture__verdict">{verdict ?? "—"}</span>
       {/* React only once the result is out: before that there's nothing to react to. */}
-      {score ? <Reactions leagueId={leagueId} fixtureId={fixture.id} initial={reactions} /> : null}
+      {score && reactions ? <Reactions leagueId={leagueId} fixtureId={fixture.id} initial={reactions} /> : null}
     </li>
   );
 }

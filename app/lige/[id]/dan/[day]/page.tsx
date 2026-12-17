@@ -11,6 +11,7 @@ import { formatScore, type Score } from "@/lib/game/result";
 import { markLeagueSeen } from "@/lib/league/activity";
 import type { ReactionCount } from "@/lib/league/chat-core";
 import { type AvatarMap, getLeagueDay, type PastFixture } from "@/lib/league/service";
+import { isAdmin } from "@/lib/reports/service";
 import { AwardsList } from "../../Awards";
 import { TeamAnswers } from "../../LeagueClient";
 import { Reactions } from "../../Reactions";
@@ -26,10 +27,11 @@ export default async function LeagueDayPage({ params }: Props) {
   const { id, day } = await params;
   if (!z.uuid().safeParse(id).success || !isIsoDay(day)) notFound();
 
-  const view = await getLeagueDay(user.id, id, day);
+  const view =
+    (await getLeagueDay(user.id, id, day)) ?? ((await isAdmin(user.id)) ? await getLeagueDay(user.id, id, day, true) : null);
   if (!view) notFound();
   // Reactions on this day's duels are read here (a push for one links straight to this page).
-  await markLeagueSeen(user.id, id);
+  if (view.viewerIsMember) await markLeagueSeen(user.id, id);
   const myName = view.fixtures.flatMap((f) => [
     f.homeId === user.id ? f.homeName : null,
     f.awayId === user.id ? f.awayName : null,
@@ -56,7 +58,7 @@ export default async function LeagueDayPage({ params }: Props) {
               myId={user.id}
               avatars={view.avatars}
               leagueId={view.league.id}
-              reactions={view.reactions[f.id] ?? []}
+              reactions={view.viewerIsMember ? (view.reactions[f.id] ?? []) : null}
             />
           ))}
         </ul>
@@ -109,7 +111,8 @@ function PastFixtureRow({
   readonly myId: string;
   readonly avatars: AvatarMap;
   readonly leagueId: string;
-  readonly reactions: readonly ReactionCount[];
+  /** null: an admin who isn't in the league; reactions belong to the members. */
+  readonly reactions: readonly ReactionCount[] | null;
 }) {
   const verdict =
     fixture.home === null && fixture.away === null
@@ -131,7 +134,7 @@ function PastFixtureRow({
       <Side id={fixture.homeId} name={fixture.homeName} score={fixture.home} won={fixture.homeResult === "W"} myId={myId} src={avatars[fixture.homeId]} />
       <Side id={fixture.awayId} name={fixture.awayName} score={fixture.away} won={fixture.homeResult === "L"} myId={myId} src={fixture.awayId ? avatars[fixture.awayId] : undefined} />
       <span className="fixture__verdict">{verdict}</span>
-      <Reactions leagueId={leagueId} fixtureId={fixture.id} initial={reactions} />
+      {reactions ? <Reactions leagueId={leagueId} fixtureId={fixture.id} initial={reactions} /> : null}
     </li>
   );
 }

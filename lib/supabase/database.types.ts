@@ -176,6 +176,25 @@ export type Database = {
         Args: { p_from: string; p_to: string };
         Returns: { day: string; goals_for: number; goals_against: number; sample: number }[];
       };
+      admin_league_overview: {
+        Args: { p_today: string; p_from: string };
+        Returns: {
+          id: string;
+          name: string;
+          code: string;
+          owner_name: string;
+          status: string;
+          absence_rule: string;
+          season_start: string | null;
+          season_end: string | null;
+          created_at: string;
+          members: number;
+          played_today: number;
+          last_match_day: string | null;
+          last_message_at: string | null;
+          messages: number;
+        }[];
+      };
       league_unread: {
         Args: { p_user: string };
         Returns: { league_id: string; messages: number; reactions: number }[];

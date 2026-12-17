@@ -57,7 +57,7 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 ## Za održavanje
 
 - [ ] Admin sučelje za setove: uvoz, pokrivenost po danima, zamjena kategorije (sadržaj skriven od vlasnika, drugi admin)
-- [ ] Admin: popis svih liga (ime, osnivač, broj igrača, status, sezona, zadnja aktivnost) s ulazom u pregled lige
+- [x] Admin: popis svih liga (ime, osnivač, broj igrača, status, sezona, zadnja aktivnost) s ulazom u pregled lige
 - [ ] Migracije preko Supabase CLI-ja
 - [ ] e2e test (Playwright) za cijelu utakmicu
 - [ ] Noćni posao (pg_cron) za tablice liga i prvake

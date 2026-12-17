@@ -90,6 +90,8 @@ function avatarMap(rows: readonly { readonly id: string; readonly avatar_url: st
 
 export interface LeagueDetail {
   readonly league: LeagueRow;
+  /** False when an admin looks at a league they are not in. */
+  readonly viewerIsMember: boolean;
   readonly avatars: AvatarMap;
   readonly isOwner: boolean;
   readonly ownerName: string;
@@ -348,13 +350,18 @@ async function extendSchedule(db: AdminClient, league: LeagueRow, players: reado
   return { ...league, season_end: end };
 }
 
-export async function getLeagueDetail(userId: string, leagueId: string): Promise<LeagueDetail | null> {
+/**
+ * `asAdmin` lets an admin open any league read-only (viewerIsMember false); the page then hides the
+ * chat and reactions, which belong to the members.
+ */
+export async function getLeagueDetail(userId: string, leagueId: string, asAdmin = false): Promise<LeagueDetail | null> {
   const db = supabaseAdmin();
   const loaded = ensureMaybe(await db.from("leagues").select("*").eq("id", leagueId).maybeSingle(), "load league");
   if (!loaded) return null;
 
   const ids = await memberIds(db, leagueId);
-  if (!ids.includes(userId)) return null;
+  const viewerIsMember = ids.includes(userId);
+  if (!viewerIsMember && !asAdmin) return null;
 
   const league = await extendSchedule(db, loaded, ids);
   const today = gameDay();
@@ -418,6 +425,7 @@ export async function getLeagueDetail(userId: string, leagueId: string): Promise
 
   const base = {
     league,
+    viewerIsMember,
     avatars: avatarMap(profiles),
     isOwner: league.owner_id === userId,
     ownerName: nameOf(league.owner_id),
@@ -778,6 +786,7 @@ export interface PastFixture {
 
 export interface LeagueDayView {
   readonly league: LeagueRow;
+  readonly viewerIsMember: boolean;
   readonly avatars: AvatarMap;
   readonly day: string;
   readonly season: number;
@@ -797,15 +806,17 @@ interface MemberContext {
   readonly ids: readonly string[];
   readonly nameOf: (id: string | null) => string;
   readonly avatars: AvatarMap;
+  readonly viewerIsMember: boolean;
 }
 
-/** The league, its members and a name lookup; null unless the viewer is a member. */
-async function memberContext(userId: string, leagueId: string): Promise<MemberContext | null> {
+/** The league, its members and a name lookup; null unless the viewer is a member (or an admin, if allowed). */
+async function memberContext(userId: string, leagueId: string, asAdmin = false): Promise<MemberContext | null> {
   const db = supabaseAdmin();
   const league = ensureMaybe(await db.from("leagues").select("*").eq("id", leagueId).maybeSingle(), "load league");
   if (!league) return null;
   const ids = await memberIds(db, leagueId);
-  if (!ids.includes(userId)) return null;
+  const viewerIsMember = ids.includes(userId);
+  if (!viewerIsMember && !asAdmin) return null;
   const profiles = ensure(
     await db.from("profiles").select("id, display_name, avatar_url").in("id", ids),
     "load profiles",
@@ -813,11 +824,11 @@ async function memberContext(userId: string, leagueId: string): Promise<MemberCo
   const names = new Map(profiles.map((p) => [p.id, p.display_name]));
   const nameOf = (id: string | null): string =>
     id === null ? "Prosječni igrač dana" : (names.get(id) ?? "Bivši igrač");
-  return { db, league, ids, nameOf, avatars: avatarMap(profiles) };
+  return { db, league, ids, nameOf, avatars: avatarMap(profiles), viewerIsMember };
 }
 
-export async function getLeagueHistory(userId: string, leagueId: string): Promise<LeagueHistory | null> {
-  const ctx = await memberContext(userId, leagueId);
+export async function getLeagueHistory(userId: string, leagueId: string, asAdmin = false): Promise<LeagueHistory | null> {
+  const ctx = await memberContext(userId, leagueId, asAdmin);
   if (!ctx) return null;
   const { db, league, ids, nameOf } = ctx;
   const today = gameDay();
@@ -852,8 +863,13 @@ export async function getLeagueHistory(userId: string, leagueId: string): Promis
   return { league, days: [...byDay.values()].sort((a, b) => b.day.localeCompare(a.day)) };
 }
 
-export async function getLeagueDay(userId: string, leagueId: string, day: string): Promise<LeagueDayView | null> {
-  const ctx = await memberContext(userId, leagueId);
+export async function getLeagueDay(
+  userId: string,
+  leagueId: string,
+  day: string,
+  asAdmin = false,
+): Promise<LeagueDayView | null> {
+  const ctx = await memberContext(userId, leagueId, asAdmin);
   if (!ctx) return null;
   const { db, league, ids, nameOf } = ctx;
   const today = gameDay();
@@ -892,6 +908,7 @@ export async function getLeagueDay(userId: string, leagueId: string, day: string
 
   return {
     league,
+    viewerIsMember: ctx.viewerIsMember,
     avatars: ctx.avatars,
     day,
     season: seasonWindow(league.season_start, day).number,

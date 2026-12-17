@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { formatDay } from "@/lib/day";
 import { formatScore, type Result } from "@/lib/game/result";
 import { getLeagueHistory, type HistoryDay } from "@/lib/league/service";
+import { isAdmin } from "@/lib/reports/service";
 
 export const metadata: Metadata = { title: "Prethodni dani lige – Do gola?" };
 
@@ -21,7 +22,8 @@ export default async function LeagueHistoryPage({ params }: Props) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const history = await getLeagueHistory(user.id, id);
+  const history =
+    (await getLeagueHistory(user.id, id)) ?? ((await isAdmin(user.id)) ? await getLeagueHistory(user.id, id, true) : null);
   if (!history) notFound();
 
   const seasons = new Map<number, HistoryDay[]>();

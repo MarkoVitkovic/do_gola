@@ -22,7 +22,7 @@ export default async function AdminPage() {
     <div className="stack">
       <div>
         <p className="section-title">Admin</p>
-        <h1 style={{ margin: "0.2rem 0 0" }}>Setovi i prijave</h1>
+        <h1 style={{ margin: "0.2rem 0 0" }}>Setovi, lige i prijave</h1>
       </div>
 
       <section className="panel" aria-labelledby="coverage-title">
@@ -59,6 +59,11 @@ export default async function AdminPage() {
           sama uzme za dan koji nema svoj set.
         </p>
       </section>
+
+      <Link href="/admin/lige" className="panel archive-link">
+        <span>Sve lige</span>
+        <span className="muted small">popis, aktivnost, ulaz u pregled →</span>
+      </Link>
 
       <Link href="/admin/prijave" className="panel archive-link">
         <span>Prijave odgovora</span>

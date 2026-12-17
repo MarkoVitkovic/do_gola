@@ -3139,3 +3139,74 @@ div.clarify {
   color: #ff8a8e;
   font-weight: 600;
 }
+
+/* Admin: all leagues -------------------------------------------------------- */
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.admin-leagues {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.admin-leagues th,
+.admin-leagues td {
+  padding: 0.55rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.admin-leagues th {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.admin-leagues .num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-leagues tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+.admin-leagues__name {
+  display: block;
+  font-weight: 600;
+}
+
+.admin-leagues__code {
+  font-family: var(--font-mono);
+}
+
+.health {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.health--active {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.health--dormant {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.health--forming {
+  border-style: dashed;
+}
