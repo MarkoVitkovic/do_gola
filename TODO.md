@@ -61,7 +61,7 @@ Označi `[x]` kad je gotovo. Radimo jedno po jedno, odozgo prema dolje.
 - [ ] Migracije preko Supabase CLI-ja
 - [ ] e2e test (Playwright) za cijelu utakmicu
 - [ ] Noćni posao (pg_cron) za tablice liga i prvake
-- [ ] Sentry ili barem Vercel Analytics
+- [x] Sentry ili barem Vercel Analytics (Vercel Analytics + Speed Insights; Sentry po potrebi kasnije)
 - [ ] Vercel Function Region = Supabase regija (provjeriti)
 
 ## Kasnije
