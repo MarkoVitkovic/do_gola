@@ -27,7 +27,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Tehnički:</strong> kolačići za prijavu (sesija), kolačić demo utakmice i postavka zvuka spremljena
-          u tvom pregledniku. Ne koristimo kolačiće za oglase ni praćenje.
+          u tvom pregledniku. Ne koristimo kolačiće za oglase ni praćenje. Posjete brojimo anonimno preko Vercel Analyticsa i Speed Insightsa, bez kolačića i bez povezivanja s tvojim računom.
         </li>
         <li>
           <strong>Obavijesti (ako ih uključiš):</strong> adresa za slanje obavijesti koju izda tvoj preglednik (Google,

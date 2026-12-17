@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { Footer } from "@/components/Footer";
 import { LeaguesNavLink } from "@/components/LeaguesNavLink";
 import { PushKeepAlive } from "@/components/PushKeepAlive";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { getSessionUser } from "@/lib/auth";
 import { formatDay } from "@/lib/day";
 import { loadProfile } from "@/lib/profile";
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main>{children}</main>
           <Footer />
         </div>
+        <SiteAnalytics />
       </body>
     </html>
   );
